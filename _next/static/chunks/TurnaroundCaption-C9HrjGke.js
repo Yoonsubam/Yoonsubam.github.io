@@ -1,0 +1,1 @@
+import{i as e}from"./framework-BgSIrAUN.js";var t=e();function n({engine:e}){return(0,t.jsxs)(`span`,{className:`psdw-turnaround-caption`,children:[(0,t.jsx)(`span`,{children:`Lowpoly Turnaround`}),(0,t.jsxs)(`small`,{children:[`Rendering in `,e]})]})}export{n as t};
