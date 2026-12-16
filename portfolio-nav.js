@@ -1,18 +1,16 @@
 (() => {
-  const links = [...document.querySelectorAll(".psdw-nav [data-portfolio-anchor]")];
-  const destinations = [...links].reverse().map((link) => ({
-    link,
-    section: document.getElementById(link.dataset.portfolioAnchor),
-  }));
   let activeLink;
   let frame = 0;
 
   function updateCurrentSection() {
     frame = 0;
     const marker = window.innerHeight * 0.34;
-    const current = destinations.find(({ section }) =>
-      section && section.getBoundingClientRect().top <= marker
-    )?.link;
+    // The static page can replace its navigation nodes during hydration.
+    const links = [...document.querySelectorAll(".psdw-nav [data-portfolio-anchor]")];
+    const current = links.reverse().find((link) => {
+      const section = document.getElementById(link.dataset.portfolioAnchor);
+      return section && section.getBoundingClientRect().top <= marker;
+    });
 
     if (current === activeLink) return;
 

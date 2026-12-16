@@ -1,0 +1,328 @@
+(() => {
+  const cover = document.querySelector(".cover");
+  const stage = cover.querySelector(".cover__stage");
+  const visual = cover.querySelector(".cover__visual");
+  const wordmark = cover.querySelector(".cover__wordmark");
+  const glyphs = [...wordmark.querySelectorAll(".cover__letters > span")];
+  const pixels = wordmark.querySelector(".cover__pixels");
+  const actions = cover.querySelector(".cover__actions");
+  const masthead = document.querySelector(".masthead--opening");
+  const video = cover.querySelector("video");
+  const videoPoster = video.getAttribute("poster");
+  const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+  // The 29.97 fps reel cuts from the first Blender shot at 1.5015 seconds.
+  const frameDuration = 1001 / 30000;
+  const lastFrame = 310;
+  const framesPer100Pixels = 3;
+  const titleIntervals = 24;
+  const titleTravel = titleIntervals * 100 / framesPer100Pixels;
+  const reelTravel = lastFrame * 100 / framesPer100Pixels;
+  const navExitProgress = 0.58;
+  const openingCutFrame = 45;
+  const posterFadeStart = 0.68;
+  const clampProgress = (value) => Math.max(0, Math.min(1, value));
+
+  let scrubbing = false;
+  let frameRequest = 0;
+  let startedLoading = false;
+  let hasFrame = false;
+  let requestedFrame = 0;
+  let outroTravel = 1;
+  let navHeight = 0;
+  let pixelMask = null;
+  let lastTitleProgress = -1;
+
+  function frameAtDistance(distance, endFrame) {
+    return Math.min(endFrame, Math.floor(distance * framesPer100Pixels / 100));
+  }
+
+  function titleProgressAtFrame(frame) {
+    if (frame === 0) return 0;
+    if (frame === titleIntervals) return 1;
+
+    // Put the first and penultimate frames at the start and tail of the visible tile motion.
+    const firstReleaseProgress = 0.08;
+    const finalFlightProgress = 0.90;
+    return firstReleaseProgress + (finalFlightProgress - firstReleaseProgress) * (frame - 1) / (titleIntervals - 2);
+  }
+
+  function paintGlyph(context, glyph, bounds) {
+    const rect = glyph.getBoundingClientRect();
+    const { width, height } = rect;
+    const style = getComputedStyle(glyph);
+    const path = new Path2D();
+
+    if (style.clipPath.startsWith("polygon(")) {
+      // These CSS polygons use percentages and may include an even-odd counter.
+      const points = style.clipPath.slice(8, -1).split(",").map(point => point.trim());
+      if (points[0] === "evenodd" || points[0] === "nonzero") points.shift();
+      points.forEach((point, index) => {
+        const [x, y] = point.split(/\s+/).map(parseFloat);
+        path[index === 0 ? "moveTo" : "lineTo"](x * width / 100, y * height / 100);
+      });
+      path.closePath();
+    } else {
+      const radius = (property, extent) => extent * parseFloat(style.getPropertyValue(property)) / 100;
+      path.roundRect(0, 0, width, height, { x: radius("--round-x", width), y: radius("--round-y", height) });
+      const counterX = radius("--counter-x", width);
+      const counterY = radius("--counter-y", height);
+      path.moveTo(width / 2 + counterX, height / 2);
+      path.ellipse(width / 2, height / 2, counterX, counterY, 0, 0, 2 * Math.PI);
+    }
+
+    context.save();
+    context.translate(rect.left - bounds.left, rect.top - bounds.top);
+    context.fillStyle = style.backgroundColor;
+    context.fill(path, "evenodd");
+    context.restore();
+  }
+
+  function tileNoise(column, row, channel) {
+    const seed = Math.imul(column + 1, 0x9e3779b1) ^ Math.imul(row + 1, 0x85ebca77) ^ Math.imul(channel, 0xc2b2ae3d);
+    const mixed = Math.imul(seed ^ (seed >>> 16), 0x7feb352d);
+    return ((mixed ^ (mixed >>> 15)) >>> 0) / 2 ** 32;
+  }
+
+  function buildPixelMask() {
+    const bounds = wordmark.getBoundingClientRect();
+    const width = Math.ceil(bounds.width);
+    const height = Math.ceil(bounds.height);
+    const scale = Math.min(2, Math.ceil(window.devicePixelRatio || 1));
+    const size = Math.max(5, Math.round(width / 66));
+    const gutter = size * 3;
+    const headroom = visual.clientHeight + size * 4;
+    const source = document.createElement("canvas");
+    source.width = width * scale;
+    source.height = height * scale;
+    const stencil = source.getContext("2d");
+    const context = pixels.getContext("2d");
+    if (!stencil || !context || !width || !height) return null;
+
+    stencil.scale(scale, scale);
+    for (const glyph of glyphs) paintGlyph(stencil, glyph, bounds);
+    const ink = stencil.getImageData(0, 0, source.width, source.height).data;
+    const tiles = [];
+    for (let y = 0; y < height; y += size) {
+      for (let x = 0; x < width; x += size) {
+        const tileWidth = Math.min(size, width - x);
+        const tileHeight = Math.min(size, height - y);
+        let alpha = 0;
+        for (let row = y * scale; row < (y + tileHeight) * scale; row += 1) {
+          const start = (row * source.width + x * scale) * 4 + 3;
+          for (let offset = start; offset < start + tileWidth * scale * 4; offset += 4) {
+            alpha += ink[offset];
+          }
+        }
+        if (!alpha) continue;
+
+        const column = x / size;
+        const row = y / size;
+        tiles.push({
+          x, y, width: tileWidth, height: tileHeight,
+          solid: tileWidth === size && tileHeight === size && alpha >= (size * scale) ** 2 * 255 * .9,
+          delay: .04 + .25 * y / height + .08 * x / width + .24 * tileNoise(column, row, 1),
+          exitProgress: .66 + .27 * tileNoise(column, row, 2),
+          drift: size * (tileNoise(column, row, 3) - .5) * 4.5,
+          releaseRise: size * (8 + 12 * tileNoise(column, row, 4)),
+          square: size * (.66 + .28 * tileNoise(column, row, 5)),
+          overshoot: size * (2 + 2 * tileNoise(column, row, 6)),
+        });
+      }
+    }
+
+    const canvasWidth = width + 2 * gutter;
+    const canvasHeight = height + headroom;
+    pixels.width = canvasWidth * scale;
+    pixels.height = canvasHeight * scale;
+    pixels.style.width = `${canvasWidth}px`;
+    pixels.style.height = `${canvasHeight}px`;
+    pixels.style.left = `${-gutter}px`;
+    pixels.style.top = `${-headroom}px`;
+    context.setTransform(scale, 0, 0, scale, gutter * scale, headroom * scale);
+    const firstRelease = Math.min(...tiles.map(tile => tile.delay));
+    return { context, source, tiles, firstRelease, scale, width, height, gutter, headroom, canvasWidth, canvasHeight };
+  }
+
+  function setPixelState(state) {
+    if (wordmark.getAttribute("data-pixels") === state) return;
+    if (state === null) wordmark.removeAttribute("data-pixels");
+    else wordmark.dataset.pixels = state;
+    pixels.hidden = state !== "flying";
+  }
+
+  function renderTitle(progress) {
+    if (progress === lastTitleProgress) return;
+    lastTitleProgress = progress;
+    cover.style.setProperty("--title-progress", progress);
+    actions.inert = progress >= 0.94;
+    if (progress <= .04 || progress >= 1) {
+      setPixelState(progress >= 1 ? "gone" : null);
+      return;
+    }
+
+    pixelMask ??= buildPixelMask();
+    if (!pixelMask) return;
+    const { context, source, tiles, firstRelease, scale, width, height, gutter, headroom, canvasWidth, canvasHeight } = pixelMask;
+    if (progress <= firstRelease) {
+      setPixelState(null);
+      return;
+    }
+    context.clearRect(-gutter, -headroom, canvasWidth, canvasHeight);
+    context.drawImage(source, 0, 0, width, height);
+
+    // Release each piece from the same filled area that is cleared in the title.
+    const flying = [];
+    for (const tile of tiles) {
+      const flight = (progress - tile.delay) / (tile.exitProgress - tile.delay);
+      if (flight <= 0) continue;
+      context.clearRect(tile.x, tile.y, tile.width, tile.height);
+      if (flight < 1) flying.push({ tile, flight });
+    }
+
+    const viewportTop = -wordmark.getBoundingClientRect().top;
+    const fadeBand = visual.clientHeight * .06;
+    context.fillStyle = "#fff";
+    for (const { tile, flight } of flying) {
+      const travel = flight * (1.35 - .35 * flight);
+      const x = tile.x + tile.drift * travel;
+      // Keep the initial lift local to the glyph, then carry the tile beyond the viewport edge.
+      const exitRise = Math.max(0, tile.y - viewportTop + tile.overshoot);
+      const releaseRise = Math.min(tile.releaseRise, exitRise);
+      const y = tile.y - releaseRise * travel - (exitRise - releaseRise) * flight ** 2;
+      const edgeFade = clampProgress((viewportTop + fadeBand - y) / (fadeBand + tile.overshoot));
+      context.globalAlpha = 1 - .5 * edgeFade;
+      if (tile.solid && flight > .08) {
+        const shrink = clampProgress((flight - .08) / .18);
+        const side = tile.width + (tile.square - tile.width) * shrink;
+        context.fillRect(x + (tile.width - side) / 2, y + (tile.height - side) / 2, side, side);
+      } else {
+        context.drawImage(source, tile.x * scale, tile.y * scale, tile.width * scale, tile.height * scale,
+          x, y, tile.width, tile.height);
+      }
+    }
+    context.globalAlpha = 1;
+    setPixelState("flying");
+  }
+
+  function setVideoCrop(pastOpeningShot) {
+    video.classList.toggle("is-past-opening-shot", pastOpeningShot);
+  }
+
+  function syncVideo(distance) {
+    if (video.readyState < HTMLMediaElement.HAVE_METADATA || !Number.isFinite(video.duration) || video.seeking) return false;
+
+    const frame = frameAtDistance(distance, lastFrame);
+    if (frame !== requestedFrame) {
+      requestedFrame = frame;
+      // Seek inside the presentation interval so rounding cannot select the preceding frame.
+      video.currentTime = frame === 0 ? 0 : (frame + 0.5) * frameDuration;
+      return false;
+    }
+    if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return false;
+    setVideoCrop(frame >= openingCutFrame);
+    hasFrame = true;
+    return frame === lastFrame;
+  }
+
+  function render() {
+    frameRequest = 0;
+    const bounds = cover.getBoundingClientRect();
+    const scrolled = Math.max(0, -bounds.top);
+    const titleFrame = scrubbing ? frameAtDistance(scrolled, titleIntervals) : 0;
+    const titleProgress = titleProgressAtFrame(titleFrame);
+    const navExit = clampProgress(titleProgress / navExitProgress);
+    // Match the anchor's scroll padding with room for fractional scroll positions.
+    const openingBottom = scrubbing ? bounds.bottom : visual.getBoundingClientRect().bottom;
+    const navState = openingBottom <= navHeight + 2 ? "site" : navExit === 1 ? "hidden" : "intro";
+    masthead.dataset.openingNav = navState;
+    masthead.inert = navState === "hidden";
+    masthead.style.setProperty("--nav-exit", navExit);
+    if (!scrubbing) return;
+
+    const onScreen = bounds.bottom > 0 && bounds.top < window.innerHeight;
+    if (!startedLoading && onScreen) {
+      startedLoading = true;
+      requestedFrame = 0;
+      setVideoCrop(false);
+      video.preload = "auto";
+      video.load();
+    }
+
+    const reelDistance = Math.max(0, scrolled - titleTravel);
+    const atLastFrame = onScreen && syncVideo(reelDistance);
+    const outroProgress = atLastFrame ? clampProgress((reelDistance - reelTravel) / outroTravel) : 0;
+
+    renderTitle(titleProgress);
+    const posterExit = clampProgress((titleProgress - posterFadeStart) / (1 - posterFadeStart));
+    const openingFrameReady = requestedFrame === 0 && !video.seeking;
+    cover.style.setProperty("--poster-exit", hasFrame && (reelDistance > 0 || openingFrameReady) ? posterExit : 0);
+    cover.style.setProperty("--outro-progress", outroProgress);
+  }
+
+  function scheduleRender() {
+    if (!frameRequest) frameRequest = window.requestAnimationFrame(render);
+  }
+
+  function measure() {
+    pixelMask = null;
+    lastTitleProgress = -1;
+    if (scrubbing) {
+      const track = getComputedStyle(cover, "::after");
+      const baseTravel = parseFloat(track.height);
+      outroTravel = baseTravel * 0.23;
+    }
+    navHeight = masthead.offsetHeight;
+    scheduleRender();
+  }
+
+  function configureMotion() {
+    const wasScrubbing = scrubbing;
+    scrubbing = motion.matches && !video.error;
+    video.controls = !scrubbing;
+    cover.classList.toggle("is-scrubbing", scrubbing);
+    cover.classList.toggle("has-video-error", Boolean(video.error));
+
+    if (scrubbing) {
+      video.pause();
+      // The separate cover image can fade without the native poster hiding frame zero.
+      video.removeAttribute("poster");
+      video.setAttribute("aria-describedby", "reel-hint");
+    } else {
+      setPixelState(null);
+      video.setAttribute("poster", videoPoster);
+      video.removeAttribute("aria-describedby");
+      setVideoCrop(false);
+      actions.inert = false;
+      for (const property of ["--title-progress", "--poster-exit", "--outro-progress"]) {
+        cover.style.removeProperty(property);
+      }
+      if (wasScrubbing && !video.error) {
+        startedLoading = false;
+        hasFrame = false;
+        video.preload = "none";
+        video.load();
+      }
+    }
+    measure();
+  }
+
+  window.addEventListener("scroll", scheduleRender, { passive: true });
+  window.addEventListener("resize", measure);
+  window.addEventListener("pageshow", measure);
+  if ("ResizeObserver" in window) {
+    const observer = new ResizeObserver(measure);
+    observer.observe(stage);
+    observer.observe(masthead);
+  }
+  for (const event of ["loadedmetadata", "loadeddata", "seeked", "canplay"]) {
+    video.addEventListener(event, scheduleRender);
+  }
+  video.addEventListener("timeupdate", () => {
+    if (!scrubbing) setVideoCrop(video.currentTime >= openingCutFrame * frameDuration);
+  });
+  video.addEventListener("error", configureMotion);
+  motion.addEventListener("change", configureMotion);
+  cover.style.setProperty("--title-travel", `${titleTravel}px`);
+  cover.style.setProperty("--reel-travel", `${reelTravel}px`);
+  configureMotion();
+})();
