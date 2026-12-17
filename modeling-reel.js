@@ -324,7 +324,7 @@
     masthead.style.setProperty("--nav-exit", navExit);
     if (!scrubbing) return;
 
-    const onScreen = bounds.bottom > 0 && bounds.top < window.innerHeight;
+    const onScreen = openingBottom > navHeight + 2 && bounds.top < window.innerHeight;
     if (!startedLoading && onScreen) {
       startedLoading = true;
       requestedFrame = 0;
