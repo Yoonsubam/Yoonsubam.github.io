@@ -291,11 +291,6 @@ figcaption span { font-weight: 400; }
   display: grid;
   align-content: start;
   justify-items: center;
-  gap: 8px;
-  color: var(--cream);
-  font-size: clamp(11px, 1.5vw, 15px);
-  font-weight: 700;
-  line-height: 1.35;
 }
 .cover-outro__tools img {
   width: clamp(34px, 4.25vw, 56px);
@@ -307,6 +302,13 @@ figcaption span { font-weight: 400; }
   padding-block-end: var(--title-gap);
 }
 .cover-outro h2 { font-size: clamp(16px, 12px + 1.55vw, 36px); line-height: 1.15; letter-spacing: -.065em; }
+.cover-outro__wordmark {
+  position: relative;
+  margin-block-start: clamp(9px, 1.8svh, 18px);
+  color: #fff;
+  font: 800 clamp(18px, min(5.4vw, 6svh), 52px)/1.15 var(--display-font);
+  white-space: nowrap;
+}
 
 @media (max-width: 620px) {
   .cover-outro__tools {
@@ -327,8 +329,8 @@ figcaption span { font-weight: 400; }
     display: block;
     box-sizing: content-box;
     height: var(--cover-base-travel);
-    /* Add the fixed title and reel distances, leaving 23% of the base for the outro and 10% for the release. */
-    padding-block-end: calc(var(--title-travel) + var(--reel-travel) - var(--cover-base-travel) * .67);
+    /* Keep 23% of the base for the reveal and 10% for release. Add 34% for assembly and 15% for reading. */
+    padding-block-end: calc(var(--title-travel) + var(--reel-travel) - var(--cover-base-travel) * .18);
   }
   .cover.is-scrubbing .cover__stage { position: sticky; top: 0; }
   .cover.is-scrubbing :is(.cover__hint, .cover__poster) { display: block; }
@@ -345,6 +347,7 @@ figcaption span { font-weight: 400; }
   .cover.is-scrubbing .cover-outro {
     position: absolute;
     inset: 0;
+    overflow: clip;
     align-items: end;
     padding-block: 0 max(clamp(52px, 16svh, 156px), calc(env(safe-area-inset-bottom) + 16px));
     background: none;
@@ -373,7 +376,8 @@ figcaption span { font-weight: 400; }
   .cover-outro__tools li:nth-child(6) { --delay: .425; }
   .cover-outro__tools li:nth-child(7) { --delay: .51; }
   .cover.is-scrubbing .cover-outro__title {
-    /* Let the headline pass behind the first row before it clears the top of the icons. */
+    position: relative;
+    z-index: 1;
     overflow: clip;
     margin-block-end: -12px;
   }
@@ -384,6 +388,12 @@ figcaption span { font-weight: 400; }
     opacity: var(--rise);
     transform: translateY(calc((1 - var(--rise)) * (100% + var(--title-gap))));
   }
+  .cover.is-scrubbing .cover-outro__wordmark {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline: 0;
+  }
+  .cover.is-scrubbing .cover-outro__wordmark:not([data-restoration="text"]) p { opacity: 0; }
 }
 
 .heru { color: var(--cream); --caption: #ddcbbb; }

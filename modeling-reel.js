@@ -5,6 +5,9 @@
   const wordmark = cover.querySelector(".cover__wordmark");
   const glyphs = [...wordmark.querySelectorAll(".cover__letters > span")];
   const pixels = wordmark.querySelector(".cover__pixels");
+  const outroWordmark = cover.querySelector(".cover-outro__wordmark");
+  const outroText = outroWordmark.querySelector("p");
+  const outroPixels = outroWordmark.querySelector("canvas");
   const masthead = document.querySelector(".masthead--opening");
   const video = cover.querySelector("video");
   const videoPoster = video.getAttribute("poster");
@@ -27,9 +30,13 @@
   let hasFrame = false;
   let requestedFrame = 0;
   let outroTravel = 1;
+  let assemblyTravel = 1;
   let navHeight = 0;
   let pixelMask = null;
   let lastTitleProgress = -1;
+  let restorationMask = null;
+  let lastRestorationProgress = -1;
+  let resolution;
 
   function frameAtDistance(distance, endFrame) {
     return Math.min(endFrame, Math.floor(distance * framesPer100Pixels / 100));
@@ -82,23 +89,8 @@
     return ((mixed ^ (mixed >>> 15)) >>> 0) / 2 ** 32;
   }
 
-  function buildPixelMask() {
-    const bounds = wordmark.getBoundingClientRect();
-    const width = Math.ceil(bounds.width);
-    const height = Math.ceil(bounds.height);
-    const scale = Math.min(2, Math.ceil(window.devicePixelRatio || 1));
-    const size = Math.max(5, Math.round(width / 66));
-    const gutter = size * 3;
-    const headroom = visual.clientHeight + size * 4;
-    const source = document.createElement("canvas");
-    source.width = width * scale;
-    source.height = height * scale;
-    const stencil = source.getContext("2d");
-    const context = pixels.getContext("2d");
-    if (!stencil || !context || !width || !height) return null;
-
-    stencil.scale(scale, scale);
-    for (const glyph of glyphs) paintGlyph(stencil, glyph, bounds);
+  function sampleTiles(stencil, width, height, size, scale) {
+    const source = stencil.canvas;
     const ink = stencil.getImageData(0, 0, source.width, source.height).data;
     const tiles = [];
     for (let y = 0; y < height; y += size) {
@@ -113,33 +105,62 @@
           }
         }
         if (!alpha) continue;
-
-        const column = x / size;
-        const row = y / size;
         tiles.push({
           x, y, width: tileWidth, height: tileHeight,
           solid: tileWidth === size && tileHeight === size && alpha >= (size * scale) ** 2 * 255 * .9,
-          delay: .04 + .25 * y / height + .08 * x / width + .24 * tileNoise(column, row, 1),
-          exitProgress: .66 + .27 * tileNoise(column, row, 2),
-          drift: size * (tileNoise(column, row, 3) - .5) * 4.5,
-          releaseRise: size * (8 + 12 * tileNoise(column, row, 4)),
-          square: size * (.66 + .28 * tileNoise(column, row, 5)),
-          overshoot: size * (2 + 2 * tileNoise(column, row, 6)),
         });
       }
     }
+    return tiles;
+  }
 
+  function sizePixelCanvas(canvas, context, source, width, height, size, scale, left) {
+    const gutter = size * 3;
+    const headroom = visual.clientHeight + size * 4;
     const canvasWidth = width + 2 * gutter;
     const canvasHeight = height + headroom;
-    pixels.width = canvasWidth * scale;
-    pixels.height = canvasHeight * scale;
-    pixels.style.width = `${canvasWidth}px`;
-    pixels.style.height = `${canvasHeight}px`;
-    pixels.style.left = `${-gutter}px`;
-    pixels.style.top = `${-headroom}px`;
+    canvas.width = canvasWidth * scale;
+    canvas.height = canvasHeight * scale;
+    canvas.style.width = `${canvasWidth}px`;
+    canvas.style.height = `${canvasHeight}px`;
+    canvas.style.left = `${left - gutter}px`;
+    canvas.style.top = `${-headroom}px`;
     context.setTransform(scale, 0, 0, scale, gutter * scale, headroom * scale);
+    return { context, source, scale, width, height, gutter, headroom, canvasWidth, canvasHeight };
+  }
+
+  function buildPixelMask() {
+    const bounds = wordmark.getBoundingClientRect();
+    const width = Math.ceil(bounds.width);
+    const height = Math.ceil(bounds.height);
+    const scale = Math.min(2, Math.ceil(window.devicePixelRatio || 1));
+    const size = Math.max(5, Math.round(width / 66));
+    const source = document.createElement("canvas");
+    source.width = width * scale;
+    source.height = height * scale;
+    const stencil = source.getContext("2d");
+    const context = pixels.getContext("2d");
+    if (!stencil || !context || !width || !height) return null;
+
+    stencil.scale(scale, scale);
+    for (const glyph of glyphs) paintGlyph(stencil, glyph, bounds);
+    const tiles = sampleTiles(stencil, width, height, size, scale).map(tile => {
+      const { x, y } = tile;
+      const column = x / size;
+      const row = y / size;
+      return {
+        ...tile,
+        delay: .04 + .25 * y / height + .08 * x / width + .24 * tileNoise(column, row, 1),
+        exitProgress: .66 + .27 * tileNoise(column, row, 2),
+        drift: size * (tileNoise(column, row, 3) - .5) * 4.5,
+        releaseRise: size * (8 + 12 * tileNoise(column, row, 4)),
+        square: size * (.66 + .28 * tileNoise(column, row, 5)),
+        overshoot: size * (2 + 2 * tileNoise(column, row, 6)),
+      };
+    });
     const firstRelease = Math.min(...tiles.map(tile => tile.delay));
-    return { context, source, tiles, firstRelease, scale, width, height, gutter, headroom, canvasWidth, canvasHeight };
+    const mask = sizePixelCanvas(pixels, context, source, width, height, size, scale, 0);
+    return { ...mask, tiles, firstRelease };
   }
 
   function setPixelState(state) {
@@ -205,6 +226,88 @@
     setPixelState("flying");
   }
 
+  function buildRestorationMask() {
+    const style = getComputedStyle(outroText);
+    const font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const source = document.createElement("canvas");
+    const stencil = source.getContext("2d");
+    const context = outroPixels.getContext("2d");
+    const { width: availableWidth, height: lineHeight } = outroWordmark.getBoundingClientRect();
+    if (!stencil || !context || !availableWidth || !lineHeight) return null;
+
+    stencil.font = font;
+    const text = outroText.textContent;
+    const metrics = stencil.measureText(text);
+    const width = Math.min(Math.ceil(availableWidth), Math.ceil(metrics.width) + 4);
+    const height = Math.ceil(lineHeight);
+    const scale = Math.min(2, Math.ceil(window.devicePixelRatio || 1));
+    const size = Math.max(3, Math.round(parseFloat(style.fontSize) / 7));
+    source.width = width * scale;
+    source.height = height * scale;
+    stencil.scale(scale, scale);
+    stencil.font = font;
+    stencil.textAlign = "center";
+    stencil.fillStyle = "#fff";
+    const ascent = metrics.fontBoundingBoxAscent ?? metrics.actualBoundingBoxAscent;
+    const descent = metrics.fontBoundingBoxDescent ?? metrics.actualBoundingBoxDescent;
+    stencil.fillText(text, width / 2, (height + ascent - descent) / 2, width - 2);
+
+    const tiles = sampleTiles(stencil, width, height, size, scale).map(tile => {
+      const column = tile.x / size;
+      const row = tile.y / size;
+      return {
+        ...tile,
+        delay: .72 * tile.x / width + .045 * tileNoise(column, row, 1),
+        duration: .19 + .045 * tileNoise(column, row, 2),
+        drift: size * (tileNoise(column, row, 3) - .5) * 5,
+        square: size * (.66 + .28 * tileNoise(column, row, 5)),
+      };
+    });
+    if (!tiles.length) return null;
+    const mask = sizePixelCanvas(outroPixels, context, source, width, height, size, scale, (availableWidth - width) / 2);
+    return { ...mask, tiles };
+  }
+
+  function renderRestoration(progress) {
+    if (progress === lastRestorationProgress) return;
+    lastRestorationProgress = progress;
+    if (progress <= 0) {
+      outroPixels.hidden = true;
+      outroWordmark.removeAttribute("data-restoration");
+      return;
+    }
+
+    restorationMask ??= buildRestorationMask();
+    if (!restorationMask) {
+      if (progress === 1) outroWordmark.dataset.restoration = "text";
+      else outroWordmark.removeAttribute("data-restoration");
+      return;
+    }
+
+    const { context, source, tiles, scale, gutter, headroom, canvasWidth, canvasHeight } = restorationMask;
+    const viewportTop = -outroWordmark.getBoundingClientRect().top;
+    context.clearRect(-gutter, -headroom, canvasWidth, canvasHeight);
+    context.fillStyle = "#fff";
+    for (const tile of tiles) {
+      const flight = (progress - tile.delay) / tile.duration;
+      if (flight <= 0) continue;
+      if (flight >= 1) {
+        // The landed fragment keeps the exact letter contour, including counters and edges.
+        context.drawImage(source, tile.x * scale, tile.y * scale, tile.width * scale, tile.height * scale,
+          tile.x, tile.y, tile.width, tile.height);
+        continue;
+      }
+
+      const remaining = 1 - flight;
+      const x = tile.x + (tile.width - tile.square) / 2 + tile.drift * remaining;
+      const start = viewportTop - tile.square * 2;
+      const end = tile.y + (tile.height - tile.square) / 2;
+      const y = end + (start - end) * remaining ** 1.7;
+      context.fillRect(x, y, tile.square, tile.square);
+    }
+    outroPixels.hidden = false;
+  }
+
   function setVideoCrop(pastOpeningShot) {
     video.classList.toggle("is-past-opening-shot", pastOpeningShot);
   }
@@ -252,13 +355,15 @@
 
     const reelDistance = Math.max(0, scrolled - titleTravel);
     const atLastFrame = onScreen && syncVideo(reelDistance);
-    const outroProgress = atLastFrame ? clampProgress((reelDistance - reelTravel) / outroTravel) : 0;
+    const outroDistance = atLastFrame ? reelDistance - reelTravel : 0;
+    const outroProgress = clampProgress(outroDistance / outroTravel);
 
     renderTitle(titleProgress);
     const posterExit = clampProgress((titleProgress - posterFadeStart) / (1 - posterFadeStart));
     const openingFrameReady = requestedFrame === 0 && !video.seeking;
     cover.style.setProperty("--poster-exit", hasFrame && (reelDistance > 0 || openingFrameReady) ? posterExit : 0);
     cover.style.setProperty("--outro-progress", outroProgress);
+    renderRestoration(clampProgress((outroDistance - outroTravel) / assemblyTravel));
   }
 
   function scheduleRender() {
@@ -268,13 +373,23 @@
   function measure() {
     pixelMask = null;
     lastTitleProgress = -1;
+    restorationMask = null;
+    lastRestorationProgress = -1;
     if (scrubbing) {
       const track = getComputedStyle(cover, "::after");
       const baseTravel = parseFloat(track.height);
       outroTravel = baseTravel * 0.23;
+      assemblyTravel = baseTravel * 0.34;
     }
     navHeight = masthead.offsetHeight;
     scheduleRender();
+  }
+
+  function watchResolution() {
+    resolution?.removeEventListener("change", watchResolution);
+    resolution = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    resolution.addEventListener("change", watchResolution);
+    measure();
   }
 
   function configureMotion() {
@@ -291,6 +406,7 @@
       video.setAttribute("aria-describedby", "reel-hint");
     } else {
       setPixelState(null);
+      renderRestoration(0);
       video.setAttribute("poster", videoPoster);
       video.removeAttribute("aria-describedby");
       setVideoCrop(false);
@@ -326,4 +442,5 @@
   cover.style.setProperty("--title-travel", `${titleTravel}px`);
   cover.style.setProperty("--reel-travel", `${reelTravel}px`);
   configureMotion();
+  watchResolution();
 })();
