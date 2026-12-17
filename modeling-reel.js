@@ -245,7 +245,8 @@
       startedLoading = true;
       requestedFrame = 0;
       setVideoCrop(false);
-      video.preload = "auto";
+      // The cover already has frame zero. Let seeking request the rest as needed.
+      video.preload = "metadata";
       video.load();
     }
 
