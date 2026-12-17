@@ -10,16 +10,24 @@
   const motion = window.matchMedia("(prefers-reduced-motion: no-preference) and (min-height: 470px)");
   const frameRate = 50;
   const lastFrame = 198;
-  const turnStart = .31;
-  const turnEnd = .68;
-  const expressionStart = .716;
-  const expressionDuration = .04;
+  const arrivalEnd = .243;
+  const holdDistance = 170;
+  const turnDuration = .37;
+  const expressionGap = .036;
+  const expressionDuration = .06;
+  const exitDistance = .084;
+  const travelScale = arrivalEnd + turnDuration + expressionGap + expressions.length * expressionDuration + exitDistance;
+  const sources = [
+    { path: video.dataset.src, codec: "avc1.640033", width: 2 * canvas.width, height: canvas.height },
+    { path: video.dataset.fallbackSrc, codec: "avc1.64002a", width: 1800, height: 1200 },
+  ];
   const sceneStyle = scene.style;
   const clamp = (value) => Math.max(0, Math.min(1, value));
   const segment = (value, start, end) => clamp((value - start) / (end - start));
   const ease = (progress) => progress * progress * (3 - 2 * progress);
 
-  let drawFrame;
+  let compositor;
+  let sourceIndex = -1;
   let animationRequest = 0;
   let barHeight = 0;
   let showedFrame = 0;
@@ -29,10 +37,15 @@
   let artworkRequested = false;
   let seekTimeout = 0;
 
+  rivet.style.setProperty("--rivet-hold", `${holdDistance}px`);
+  rivet.style.setProperty("--rivet-travel-scale", travelScale);
+
   function makeCompositor() {
     // The MP4 holds the RGB render on the left and its grayscale alpha on the right.
     const gl = canvas.getContext("webgl", { premultipliedAlpha: false, preserveDrawingBuffer: true });
     if (!gl) return null;
+    const maxTexture = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    const { precision } = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
 
     function compile(type, source) {
       const shader = gl.createShader(type);
@@ -87,13 +100,19 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.uniform1f(gl.getUniformLocation(program, "halfTexel"), .25 / canvas.width);
+    const halfTexel = gl.getUniformLocation(program, "halfTexel");
     gl.viewport(0, 0, canvas.width, canvas.height);
 
-    return () => {
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      return gl.getError() === gl.NO_ERROR;
+    return {
+      supports({ width, height }) {
+        return width <= maxTexture && height <= maxTexture && (precision > 0 || width <= 1800);
+      },
+      draw() {
+        gl.uniform1f(halfTexel, .5 / video.videoWidth);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        return gl.getError() === gl.NO_ERROR;
+      },
     };
   }
 
@@ -101,10 +120,14 @@
     if (!animationRequest) animationRequest = window.requestAnimationFrame(render);
   }
 
-  function stopLoading() {
+  function clearSeek() {
     window.clearTimeout(seekTimeout);
     seekTimeout = 0;
     seekingFrame = null;
+  }
+
+  function stopLoading() {
+    clearSeek();
     showedFrame = 0;
     if (loading) {
       loading = false;
@@ -121,33 +144,51 @@
     scheduleRender();
   }
 
+  function loadNextSource() {
+    if (failed) return;
+    clearSeek();
+    showedFrame = 0;
+    while (++sourceIndex < sources.length) {
+      const source = sources[sourceIndex];
+      if (!compositor.supports(source) || !video.canPlayType(`video/mp4; codecs=${source.codec}`)) continue;
+      loading = true;
+      video.preload = "metadata";
+      video.src = source.path;
+      scheduleRender();
+      return;
+    }
+    useStills();
+  }
+
   function showSeekedFrame() {
     if (seekingFrame === null || video.seeking || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
     try {
-      if (!drawFrame()) {
-        useStills();
+      if (!compositor.draw()) {
+        loadNextSource();
         return;
       }
     } catch {
-      useStills();
+      loadNextSource();
       return;
     }
     showedFrame = seekingFrame;
-    seekingFrame = null;
-    window.clearTimeout(seekTimeout);
-    seekTimeout = 0;
+    clearSeek();
     scheduleRender();
   }
 
   function syncVideo(targetFrame) {
-    if (targetFrame === showedFrame || failed) {
-      if (seekingFrame === null) {
-        window.clearTimeout(seekTimeout);
-        seekTimeout = 0;
-      }
+    if (targetFrame === 0 && seekingFrame > 0) {
+      clearSeek();
+      seekingFrame = 0;
+      video.currentTime = 0;
+      seekTimeout = window.setTimeout(loadNextSource, 8000);
       return;
     }
-    if (!seekTimeout) seekTimeout = window.setTimeout(useStills, 8000);
+    if (targetFrame === showedFrame || failed) {
+      if (seekingFrame === null) clearSeek();
+      return;
+    }
+    if (!seekTimeout) seekTimeout = window.setTimeout(loadNextSource, 8000);
     if (seekingFrame !== null || video.readyState < HTMLMediaElement.HAVE_METADATA) return;
 
     // Finish the active seek before requesting the newest target. Sample within its
@@ -169,23 +210,19 @@
     }
 
     const height = scene.offsetHeight;
-    const travel = bounds.height - height;
+    const travel = (bounds.height - height - holdDistance) / travelScale;
     const distance = barHeight - bounds.top;
-    const progress = clamp(distance / travel);
     const silhouette = segment(distance, -lead.offsetHeight - .4 * height, .09 * travel);
-    const arrival = ease(segment(progress, .105, .243));
-    const turn = segment(progress, turnStart, turnEnd);
+    const arrival = ease(segment(distance, .105 * travel, arrivalEnd * travel));
+    const turnStart = arrivalEnd * travel + holdDistance;
+    const turnEnd = turnStart + turnDuration * travel;
+    const turn = segment(distance, turnStart, turnEnd);
     const targetFrame = Math.floor(turn * lastFrame);
 
-    if (progress >= .11 && !loading && !failed) {
-      drawFrame ||= makeCompositor();
-      if (!drawFrame || !video.canPlayType("video/mp4; codecs=avc1.64002a")) {
-        useStills();
-      } else {
-        loading = true;
-        video.preload = "metadata";
-        video.src = video.dataset.src;
-      }
+    if (distance >= .11 * travel && !loading && !failed) {
+      compositor ||= makeCompositor();
+      if (compositor) loadNextSource();
+      else useStills();
     }
 
     syncVideo(targetFrame);
@@ -200,9 +237,11 @@
     sceneStyle.setProperty("--rivet-canvas", Number(!first && !failed));
 
     const atEnd = turn === 1 && (showedFrame === lastFrame || failed);
+    const fadeLength = expressionDuration * travel;
+    const firstFade = turnEnd + expressionGap * travel;
     for (const [index, expression] of expressions.entries()) {
-      const start = expressionStart + index * expressionDuration;
-      const opacity = atEnd ? ease(segment(progress, start, start + expressionDuration)) : 0;
+      const start = firstFade + index * fadeLength;
+      const opacity = atEnd ? ease(segment(distance, start, start + fadeLength)) : 0;
       expression.style.setProperty("--face-opacity", opacity);
     }
   }
@@ -217,17 +256,23 @@
     rivet.classList.toggle("is-animated", motion.matches);
     if (!motion.matches) {
       stopLoading();
+      sourceIndex = -1;
       scene.removeAttribute("style");
       for (const expression of expressions) expression.style.removeProperty("--face-opacity");
     }
     measure();
   }
 
-  video.addEventListener("loadedmetadata", scheduleRender);
+  video.addEventListener("loadedmetadata", () => {
+    if (!loading) return;
+    const { width, height } = sources[sourceIndex];
+    if (video.videoWidth !== width || video.videoHeight !== height) loadNextSource();
+    else scheduleRender();
+  });
   video.addEventListener("loadeddata", showSeekedFrame);
   video.addEventListener("seeked", showSeekedFrame);
   video.addEventListener("error", () => {
-    if (loading) useStills();
+    if (loading) loadNextSource();
   });
   canvas.addEventListener("webglcontextlost", useStills);
   window.addEventListener("scroll", scheduleRender, { passive: true });

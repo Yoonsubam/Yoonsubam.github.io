@@ -489,7 +489,7 @@ figcaption span { font-weight: 400; }
   isolation: isolate;
 }
 .rivet.is-animated .rivet__sequence {
-  min-height: calc(100svh - var(--rivet-bar) + var(--rivet-travel));
+  min-height: calc(100svh - var(--rivet-bar) + var(--rivet-travel) * var(--rivet-travel-scale) + var(--rivet-hold));
 }
 .rivet.is-animated .rivet__scene {
   --rivet-silhouette: 0;
