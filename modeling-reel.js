@@ -6,7 +6,7 @@
   const glyphs = [...wordmark.querySelectorAll(".cover__letters > span")];
   const pixels = wordmark.querySelector(".cover__pixels");
   const outroWordmark = cover.querySelector(".cover-outro__wordmark");
-  const outroText = outroWordmark.querySelector("p");
+  const outroGlyphs = [...outroWordmark.querySelectorAll(".cover-outro__letters > span:not(.cover__glyph-space)")];
   const outroPixels = outroWordmark.querySelector("canvas");
   const masthead = document.querySelector(".masthead--opening");
   const video = cover.querySelector("video");
@@ -114,7 +114,7 @@
     return tiles;
   }
 
-  function sizePixelCanvas(canvas, context, source, width, height, size, scale, left) {
+  function sizePixelCanvas(canvas, context, source, width, height, size, scale) {
     const gutter = size * 3;
     const headroom = visual.clientHeight + size * 4;
     const canvasWidth = width + 2 * gutter;
@@ -123,7 +123,7 @@
     canvas.height = canvasHeight * scale;
     canvas.style.width = `${canvasWidth}px`;
     canvas.style.height = `${canvasHeight}px`;
-    canvas.style.left = `${left - gutter}px`;
+    canvas.style.left = `${-gutter}px`;
     canvas.style.top = `${-headroom}px`;
     context.setTransform(scale, 0, 0, scale, gutter * scale, headroom * scale);
     return { context, source, scale, width, height, gutter, headroom, canvasWidth, canvasHeight };
@@ -159,7 +159,7 @@
       };
     });
     const firstRelease = Math.min(...tiles.map(tile => tile.delay));
-    const mask = sizePixelCanvas(pixels, context, source, width, height, size, scale, 0);
+    const mask = sizePixelCanvas(pixels, context, source, width, height, size, scale);
     return { ...mask, tiles, firstRelease };
   }
 
@@ -227,84 +227,65 @@
   }
 
   function buildRestorationMask() {
-    const style = getComputedStyle(outroText);
-    const font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-    const source = document.createElement("canvas");
-    const stencil = source.getContext("2d");
-    const context = outroPixels.getContext("2d");
-    const { width: availableWidth, height: lineHeight } = outroWordmark.getBoundingClientRect();
-    if (!stencil || !context || !availableWidth || !lineHeight) return null;
-
-    stencil.font = font;
-    const text = outroText.textContent;
-    const metrics = stencil.measureText(text);
-    const width = Math.min(Math.ceil(availableWidth), Math.ceil(metrics.width) + 4);
-    const height = Math.ceil(lineHeight);
+    const bounds = outroWordmark.getBoundingClientRect();
+    const width = Math.ceil(bounds.width);
+    const height = Math.ceil(bounds.height);
     const scale = Math.min(2, Math.ceil(window.devicePixelRatio || 1));
-    const size = Math.max(3, Math.round(parseFloat(style.fontSize) / 7));
+    const size = Math.max(2, Math.round(height / 8));
+    const source = document.createElement("canvas");
     source.width = width * scale;
     source.height = height * scale;
+    const stencil = source.getContext("2d");
+    const context = outroPixels.getContext("2d");
+    if (!stencil || !context || !width || !height) return null;
     stencil.scale(scale, scale);
-    stencil.font = font;
-    stencil.textAlign = "center";
-    stencil.fillStyle = "#fff";
-    const ascent = metrics.fontBoundingBoxAscent ?? metrics.actualBoundingBoxAscent;
-    const descent = metrics.fontBoundingBoxDescent ?? metrics.actualBoundingBoxDescent;
-    stencil.fillText(text, width / 2, (height + ascent - descent) / 2, width - 2);
+    for (const glyph of outroGlyphs) paintGlyph(stencil, glyph, bounds);
 
     const tiles = sampleTiles(stencil, width, height, size, scale).map(tile => {
       const column = tile.x / size;
       const row = tile.y / size;
       return {
         ...tile,
-        delay: .72 * tile.x / width + .045 * tileNoise(column, row, 1),
-        duration: .19 + .045 * tileNoise(column, row, 2),
+        delay: .76 * tile.x / width + .035 * tileNoise(column, row, 1),
+        duration: .16 + .045 * tileNoise(column, row, 2),
         drift: size * (tileNoise(column, row, 3) - .5) * 5,
-        square: size * (.66 + .28 * tileNoise(column, row, 5)),
       };
     });
     if (!tiles.length) return null;
-    const mask = sizePixelCanvas(outroPixels, context, source, width, height, size, scale, (availableWidth - width) / 2);
+    const mask = sizePixelCanvas(outroPixels, context, source, width, height, size, scale);
     return { ...mask, tiles };
   }
 
   function renderRestoration(progress) {
     if (progress === lastRestorationProgress) return;
     lastRestorationProgress = progress;
-    if (progress <= 0) {
+    outroWordmark.toggleAttribute("data-assembled", progress === 1);
+    if (progress === 0 || progress === 1) {
       outroPixels.hidden = true;
-      outroWordmark.removeAttribute("data-restoration");
       return;
     }
 
     restorationMask ??= buildRestorationMask();
-    if (!restorationMask) {
-      if (progress === 1) outroWordmark.dataset.restoration = "text";
-      else outroWordmark.removeAttribute("data-restoration");
-      return;
-    }
+    if (!restorationMask) return;
 
     const { context, source, tiles, scale, gutter, headroom, canvasWidth, canvasHeight } = restorationMask;
     const viewportTop = -outroWordmark.getBoundingClientRect().top;
     context.clearRect(-gutter, -headroom, canvasWidth, canvasHeight);
-    context.fillStyle = "#fff";
     for (const tile of tiles) {
-      const flight = (progress - tile.delay) / tile.duration;
-      if (flight <= 0) continue;
-      if (flight >= 1) {
-        // The landed fragment keeps the exact letter contour, including counters and edges.
-        context.drawImage(source, tile.x * scale, tile.y * scale, tile.width * scale, tile.height * scale,
-          tile.x, tile.y, tile.width, tile.height);
-        continue;
-      }
-
+      if (progress <= tile.delay) continue;
+      const flight = clampProgress((progress - tile.delay) / tile.duration);
       const remaining = 1 - flight;
-      const x = tile.x + (tile.width - tile.square) / 2 + tile.drift * remaining;
-      const start = viewportTop - tile.square * 2;
-      const end = tile.y + (tile.height - tile.square) / 2;
-      const y = end + (start - end) * remaining ** 1.7;
-      context.fillRect(x, y, tile.square, tile.square);
+      const x = tile.x + tile.drift * remaining;
+      const start = viewportTop - tile.height * 2;
+      const y = tile.y + (start - tile.y) * remaining ** 1.7;
+      // Fade by depth in the viewport. Even a tile straddling the top edge has very little alpha.
+      const center = y + tile.height / 2;
+      const landingDepth = Math.max(1, tile.y + tile.height / 2 - viewportTop);
+      context.globalAlpha = flight === 1 ? 1 : clampProgress((center - viewportTop) / landingDepth) ** 1.25;
+      context.drawImage(source, tile.x * scale, tile.y * scale, tile.width * scale, tile.height * scale,
+        x, y, tile.width, tile.height);
     }
+    context.globalAlpha = 1;
     outroPixels.hidden = false;
   }
 
@@ -403,12 +384,10 @@
       video.pause();
       // The separate cover image can fade without the native poster hiding frame zero.
       video.removeAttribute("poster");
-      video.setAttribute("aria-describedby", "reel-hint");
     } else {
       setPixelState(null);
       renderRestoration(0);
       video.setAttribute("poster", videoPoster);
-      video.removeAttribute("aria-describedby");
       setVideoCrop(false);
       for (const property of ["--title-progress", "--poster-exit", "--outro-progress"]) {
         cover.style.removeProperty(property);
