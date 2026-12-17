@@ -5,7 +5,6 @@
   const wordmark = cover.querySelector(".cover__wordmark");
   const glyphs = [...wordmark.querySelectorAll(".cover__letters > span")];
   const pixels = wordmark.querySelector(".cover__pixels");
-  const actions = cover.querySelector(".cover__actions");
   const masthead = document.querySelector(".masthead--opening");
   const video = cover.querySelector("video");
   const videoPoster = video.getAttribute("poster");
@@ -154,7 +153,6 @@
     if (progress === lastTitleProgress) return;
     lastTitleProgress = progress;
     cover.style.setProperty("--title-progress", progress);
-    actions.inert = progress >= 0.94;
     if (progress <= .04 || progress >= 1) {
       setPixelState(progress >= 1 ? "gone" : null);
       return;
@@ -180,7 +178,6 @@
     }
 
     const viewportTop = -wordmark.getBoundingClientRect().top;
-    const fadeBand = visual.clientHeight * .06;
     context.fillStyle = "#fff";
     for (const { tile, flight } of flying) {
       const travel = flight * (1.35 - .35 * flight);
@@ -189,12 +186,16 @@
       const exitRise = Math.max(0, tile.y - viewportTop + tile.overshoot);
       const releaseRise = Math.min(tile.releaseRise, exitRise);
       const y = tile.y - releaseRise * travel - (exitRise - releaseRise) * flight ** 2;
-      const edgeFade = clampProgress((viewportTop + fadeBand - y) / (fadeBand + tile.overshoot));
-      context.globalAlpha = 1 - .5 * edgeFade;
-      if (tile.solid && flight > .08) {
-        const shrink = clampProgress((flight - .08) / .18);
-        const side = tile.width + (tile.square - tile.width) * shrink;
-        context.fillRect(x + (tile.width - side) / 2, y + (tile.height - side) / 2, side, side);
+      const shrink = tile.solid ? clampProgress((flight - .08) / .18) : 0;
+      const height = tile.height + (tile.square - tile.height) * shrink;
+      const inset = (tile.height - height) / 2;
+      // Fade across the full climb, then lose the last trace as the tile crosses the top edge.
+      const riseToEdge = Math.max(1, tile.y - viewportTop);
+      const climbFade = clampProgress((tile.y - y) / riseToEdge);
+      const edgeFade = clampProgress((viewportTop - y - inset) / height);
+      context.globalAlpha = (1 - .94 * climbFade) * (1 - edgeFade);
+      if (shrink > 0) {
+        context.fillRect(x + inset, y + inset, height, height);
       } else {
         context.drawImage(source, tile.x * scale, tile.y * scale, tile.width * scale, tile.height * scale,
           x, y, tile.width, tile.height);
@@ -292,7 +293,6 @@
       video.setAttribute("poster", videoPoster);
       video.removeAttribute("aria-describedby");
       setVideoCrop(false);
-      actions.inert = false;
       for (const property of ["--title-progress", "--poster-exit", "--outro-progress"]) {
         cover.style.removeProperty(property);
       }
