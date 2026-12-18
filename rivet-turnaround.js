@@ -5,6 +5,8 @@
   const scene = rivet.querySelector(".rivet__scene");
   const expressions = [...scene.querySelectorAll(".rivet__expression")];
   const masthead = document.querySelector(".masthead");
+  const model = scene.querySelector(".rivet__model");
+  const lastStill = model.querySelector(".rivet__last");
   const video = scene.querySelector("video");
   const canvas = scene.querySelector("canvas");
   const motion = window.matchMedia("(prefers-reduced-motion: no-preference) and (min-height: 470px)");
@@ -18,7 +20,8 @@
   const exitDistance = .084;
   const travelScale = arrivalEnd + turnDuration + expressionGap + expressions.length * expressionDuration + exitDistance;
   const sources = [
-    { path: video.dataset.src, codec: "avc1.640033", width: 2 * canvas.width, height: canvas.height },
+    { path: video.dataset.largeSrc, codec: "avc1.640034", width: 3600, height: 2400 },
+    { path: video.dataset.src, codec: "avc1.640033", width: 2400, height: 1600 },
     { path: video.dataset.fallbackSrc, codec: "avc1.64002a", width: 1800, height: 1200 },
   ];
   const sceneStyle = scene.style;
@@ -30,7 +33,8 @@
   let sourceIndex = -1;
   let animationRequest = 0;
   let barHeight = 0;
-  let showedFrame = 0;
+  let displayedFrame = 0;
+  let decodedFrame = null;
   let seekingFrame = null;
   let failed = false;
   let loading = false;
@@ -101,8 +105,6 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     const halfTexel = gl.getUniformLocation(program, "halfTexel");
-    gl.viewport(0, 0, canvas.width, canvas.height);
-
     return {
       supports({ width, height }) {
         return width <= maxTexture && height <= maxTexture && (precision > 0 || width <= 1800);
@@ -110,6 +112,15 @@
       draw() {
         gl.uniform1f(halfTexel, .5 / video.videoWidth);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+        if (gl.getError() !== gl.NO_ERROR) return false;
+        // Unpack texel for texel. The browser scales this layer once to its CSS box.
+        const width = video.videoWidth / 2;
+        const height = video.videoHeight;
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+        gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         return gl.getError() === gl.NO_ERROR;
       },
@@ -128,7 +139,8 @@
 
   function stopLoading() {
     clearSeek();
-    showedFrame = 0;
+    displayedFrame = 0;
+    decodedFrame = null;
     if (loading) {
       loading = false;
       video.removeAttribute("src");
@@ -147,7 +159,7 @@
   function loadNextSource() {
     if (failed) return;
     clearSeek();
-    showedFrame = 0;
+    decodedFrame = null;
     while (++sourceIndex < sources.length) {
       const source = sources[sourceIndex];
       if (!compositor.supports(source) || !video.canPlayType(`video/mp4; codecs=${source.codec}`)) continue;
@@ -158,6 +170,24 @@
       return;
     }
     useStills();
+  }
+
+  function startVideo() {
+    compositor ||= makeCompositor();
+    if (!compositor) {
+      useStills();
+      return;
+    }
+
+    const connection = navigator.connection;
+    // Allow for the model growing during the turn while avoiding a desktop
+    // download on constrained connections or smaller mobile displays.
+    const height = model.getBoundingClientRect().height * window.devicePixelRatio * 1.1;
+    const preferred = connection?.saveData || /^(slow-)?2g$/.test(connection?.effectiveType)
+      ? sources.length - 1
+      : Math.max(0, sources.findLastIndex((source) => source.height >= height));
+    sourceIndex = preferred - 1;
+    loadNextSource();
   }
 
   function showSeekedFrame() {
@@ -171,30 +201,20 @@
       loadNextSource();
       return;
     }
-    showedFrame = seekingFrame;
+    decodedFrame = seekingFrame;
     clearSeek();
     scheduleRender();
   }
 
   function syncVideo(targetFrame) {
-    if (targetFrame === 0 && seekingFrame > 0) {
-      clearSeek();
-      seekingFrame = 0;
-      video.currentTime = 0;
-      seekTimeout = window.setTimeout(loadNextSource, 8000);
-      return;
-    }
-    if (targetFrame === showedFrame || failed) {
-      if (seekingFrame === null) clearSeek();
-      return;
-    }
+    if (targetFrame === decodedFrame || failed) return;
     if (!seekTimeout) seekTimeout = window.setTimeout(loadNextSource, 8000);
     if (seekingFrame !== null || video.readyState < HTMLMediaElement.HAVE_METADATA) return;
 
     // Finish the active seek before requesting the newest target. Sample within its
     // 20 ms interval so fractional seek rounding cannot select an adjacent frame.
     seekingFrame = targetFrame;
-    video.currentTime = targetFrame === 0 ? 0 : (targetFrame + .25) / frameRate;
+    video.currentTime = (targetFrame + .25) / frameRate;
   }
 
   function render() {
@@ -219,24 +239,29 @@
     const turn = segment(distance, turnStart, turnEnd);
     const targetFrame = Math.floor(turn * lastFrame);
 
-    if (distance >= .11 * travel && !loading && !failed) {
-      compositor ||= makeCompositor();
-      if (compositor) loadNextSource();
-      else useStills();
-    }
+    if (distance >= .11 * travel && !loading && !failed) startVideo();
 
-    syncVideo(targetFrame);
     // Keep the same pose and its associated position on screen while a seek is pending.
-    const first = targetFrame === 0 || (!failed && showedFrame === 0) || (failed && turn < .5);
-    const position = failed ? turn : first ? 0 : showedFrame / lastFrame;
+    const lastReady = lastStill.complete && lastStill.naturalWidth > 0;
+    if (targetFrame === 0 || (targetFrame === lastFrame && lastReady)) {
+      displayedFrame = targetFrame;
+      decodedFrame = null;
+      if (seekTimeout) clearSeek();
+    } else {
+      if (decodedFrame !== null) displayedFrame = decodedFrame;
+      syncVideo(targetFrame);
+    }
+    const first = failed ? turn < .5 : displayedFrame === 0;
+    const last = failed ? !first : displayedFrame === lastFrame && lastReady;
+    const position = failed ? turn : displayedFrame / lastFrame;
     sceneStyle.setProperty("--rivet-silhouette", 1 - (1 - silhouette) ** 3);
     sceneStyle.setProperty("--rivet-arrival", arrival);
     sceneStyle.setProperty("--rivet-turn", position);
     sceneStyle.setProperty("--rivet-first", Number(first));
-    sceneStyle.setProperty("--rivet-last", Number(!first && failed));
-    sceneStyle.setProperty("--rivet-canvas", Number(!first && !failed));
+    sceneStyle.setProperty("--rivet-last", Number(last));
+    sceneStyle.setProperty("--rivet-canvas", Number(!first && !last));
 
-    const atEnd = turn === 1 && (showedFrame === lastFrame || failed);
+    const atEnd = turn === 1 && (displayedFrame === lastFrame || failed);
     const fadeLength = expressionDuration * travel;
     const firstFade = turnEnd + expressionGap * travel;
     for (const [index, expression] of expressions.entries()) {
@@ -274,6 +299,7 @@
   video.addEventListener("error", () => {
     if (loading) loadNextSource();
   });
+  lastStill.addEventListener("load", scheduleRender);
   canvas.addEventListener("webglcontextlost", useStills);
   window.addEventListener("scroll", scheduleRender, { passive: true });
   window.addEventListener("resize", measure);
