@@ -609,22 +609,25 @@ figcaption span { font-weight: 400; }
 .rivet__stills { padding-block: 5px 19px; }
 .rivet.is-animated:not(.has-video-fallback) .rivet__stills { display: none; }
 
+.rivet__production-inner {
+  --material-scale: .86;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: calc((min(100%, 1440px) - 2 * var(--gutter) - 24px) * var(--material-scale) + 24px);
+  margin-inline: auto;
+  padding-block: 16px 24px;
+}
 .rivet__materials {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 16px var(--gutter) 24px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
-.rivet__materials a {
-  display: block;
-  color: inherit;
-  text-decoration: none;
-}
 .rivet__material-image { overflow: clip; background: #4a4d52; }
-.rivet__materials img { display: block; width: 100%; height: auto; }
 .rivet.is-animated .rivet__materials img { opacity: .48; }
 .rivet.is-animated .rivet__materials .is-active img {
   opacity: 1;
@@ -634,26 +637,32 @@ figcaption span { font-weight: 400; }
   from { transform: translateY(12px); }
   to { transform: translateY(0); }
 }
-.rivet__materials a > span {
-  display: flex;
+.rivet__production-link {
+  display: inline-flex;
+  min-width: 120px;
   min-height: 44px;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-inline: 10px;
-  background: #4a4d52;
-  font-size: 13px;
-  font-weight: 600;
+  justify-content: center;
+  padding-inline: 20px;
+  border: 1px solid #ffcf73;
+  border-radius: 4px;
+  color: #211c18;
+  background: #ffcf73;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  scroll-margin-block: 12px;
 }
-.rivet__materials a:hover > span,
-.rivet__materials a:focus-visible > span { text-decoration: underline; }
-.rivet__materials a:focus-visible {
+.rivet__production-link:hover { background: #ffe0a4; }
+.rivet__production-link:focus-visible {
   outline: 2px solid #ffcf73;
-  outline-offset: 2px;
+  outline-offset: 4px;
+}
+.rivet.is-animated:not(.is-staged) .rivet__production-inner {
+  width: calc((min(100%, 620px) - 2 * var(--gutter)) * var(--material-scale));
 }
 .rivet.is-animated:not(.is-staged) .rivet__materials {
   grid-template-columns: minmax(0, 1fr);
-  max-width: 620px;
 }
 .rivet.is-staged { display: grid; grid-template-columns: minmax(0, 1fr); }
 .rivet.is-staged :is(.rivet__sequence, .rivet__production) { grid-area: 2 / 1; }
@@ -668,18 +677,19 @@ figcaption span { font-weight: 400; }
   pointer-events: none;
 }
 .rivet.is-staged .rivet__production:not(.has-active-material) { opacity: 0; }
-.rivet.is-staged .rivet__materials {
-  --materials-width: min(30vw, calc((var(--rivet-stage-height) - 126px) * .64));
-  grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+.rivet.is-staged .rivet__production-inner {
+  --materials-width: calc(min(30vw, (var(--rivet-stage-height) - 126px) * .64) * var(--material-scale));
   width: var(--materials-width);
-  margin: 0 0 0 calc(73.5% - var(--materials-width) / 2);
+  margin-inline: calc(73.5% - var(--materials-width) / 2) 0;
   padding: 0;
 }
-.rivet.is-staged .rivet__production.has-active-material .rivet__materials a {
+.rivet.is-staged .rivet__materials {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.rivet.is-staged .rivet__production.has-active-material .rivet__production-link {
   pointer-events: auto;
 }
-.rivet.is-staged .rivet__materials a > span { min-height: 32px; }
 
 @media (max-aspect-ratio: 5/4) {
   .rivet { --rivet-travel: clamp(1240px, 205svh, 1770px); }
@@ -726,11 +736,11 @@ figcaption span { font-weight: 400; }
   .rivet__callout--smile { --label-left: 88.4%; --label-top: 31%; }
   .rivet__callout--teasing { --label-left: 97.6%; --label-top: 63.6%; }
   .rivet__callout--teasing span { transform: translate(-100%, -100%); }
-  .rivet__materials {
-    grid-template-columns: minmax(0, 1fr);
-    max-width: 620px;
-    padding-inline: var(--gutter);
+  .rivet__production-inner {
+    --material-scale: .92;
+    width: calc((min(100%, 620px) - 2 * var(--gutter)) * var(--material-scale));
   }
+  .rivet__materials { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-aspect-ratio: 5/4) and (max-height: 645px) {

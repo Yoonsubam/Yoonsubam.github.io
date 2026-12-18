@@ -7,6 +7,7 @@
   const callouts = [...scene.querySelectorAll(".rivet__callout")];
   const production = rivet.querySelector(".rivet__production");
   const materials = [...production.querySelectorAll("li")];
+  const productionLink = production.querySelector(".rivet__production-link");
   const masthead = document.querySelector(".masthead");
   const model = scene.querySelector(".rivet__model");
   const lastStill = model.querySelector(".rivet__last");
@@ -20,18 +21,18 @@
   const holdDistance = 170;
   const turnDuration = .37;
   const expressionGap = .036;
-  const expressionDuration = .06;
-  const calloutGap = .024;
   const calloutDuration = .056;
+  const labelDuration = .024;
+  const expressionDuration = .0408;
+  const expressionPairDuration = calloutDuration + labelDuration + expressionDuration;
   const expressionHold = .084;
   const expressionExit = .22;
   const secondTurnDuration = .43;
   const materialDuration = .104;
   // Scroll phases after the opening hold, in units of the responsive travel length.
   const turnEnd = arrivalEnd + turnDuration;
-  const firstFade = turnEnd + expressionGap;
-  const firstCallout = firstFade + expressions.length * expressionDuration + calloutGap;
-  const exitStart = firstCallout + callouts.length * calloutDuration + expressionHold;
+  const firstCallout = turnEnd + expressionGap;
+  const exitStart = firstCallout + expressions.length * expressionPairDuration + expressionHold;
   const secondTurnStart = exitStart + expressionExit;
   const materialsStart = secondTurnStart + secondTurnDuration;
   const sources = [
@@ -337,18 +338,14 @@
     sceneStyle.setProperty("--rivet-settle", ease(secondTurn));
 
     const atEnd = turn === 1 && (lastReady || displayedFrame === lastFrame || failed);
+    // Keep each stroke, name, and face on one timeline so scrolling back reverses the order.
     for (const [index, expression] of expressions.entries()) {
-      const start = firstFade + index * expressionDuration;
-      const opacity = atEnd ? ease(segment(phase, start, start + expressionDuration)) : 0;
-      expression.style.setProperty("--face-opacity", opacity);
-    }
-
-    const canDraw = atEnd && phase >= firstCallout && expressions.every((image) => image.complete);
-    for (const [index, callout] of callouts.entries()) {
-      const start = firstCallout + index * calloutDuration;
-      const progress = canDraw ? segment(phase, start, start + calloutDuration) : 0;
-      callout.style.setProperty("--draw", ease(progress));
-      callout.style.setProperty("--label-reveal", ease(segment(progress, .32, .96)));
+      const start = firstCallout + index * expressionPairDuration;
+      const elapsed = atEnd ? phase - start : 0;
+      const faceStart = calloutDuration + labelDuration;
+      callouts[index].style.setProperty("--draw", ease(segment(elapsed, 0, calloutDuration)));
+      callouts[index].style.setProperty("--label-reveal", ease(segment(elapsed, calloutDuration, faceStart)));
+      expression.style.setProperty("--face-opacity", ease(segment(elapsed, faceStart, expressionPairDuration)));
     }
   }
 
@@ -375,19 +372,13 @@
     measure();
   }
 
-  production.addEventListener("focusin", (event) => {
-    if (!motion.matches || !event.target.matches(":focus-visible")) return;
-    const index = materials.indexOf(event.target.closest("li"));
-    if (index < 0) return;
-    if (!staged) {
-      event.target.scrollIntoView({ block: "center", behavior: "instant" });
-      return;
-    }
+  productionLink.addEventListener("focus", () => {
+    if (!staged || !productionLink.matches(":focus-visible")) return;
+    const linkBounds = productionLink.getBoundingClientRect();
+    if (activeMaterial >= 0 && linkBounds.top >= barHeight && linkBounds.bottom <= window.innerHeight) return;
     const bounds = sequence.getBoundingClientRect();
     const travel = travelFor(bounds.height);
-    const phase = (barHeight - bounds.top - holdDistance) / travel;
-    if (materialAtPhase(phase) === index && bounds.bottom >= window.innerHeight) return;
-    const revealAt = holdDistance + (materialsStart + (index + .5) * materialDuration) * travel;
+    const revealAt = holdDistance + (materialsStart + (materials.length - .5) * materialDuration) * travel;
     window.scrollBy({ top: bounds.top - barHeight + revealAt, behavior: "instant" });
   });
 
