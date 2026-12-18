@@ -1,5 +1,5 @@
 (() => {
-  const characters = [...document.querySelectorAll(".dog :is(.heru, .nefer, .inpu)")].map((section) => ({
+  const characters = [...document.querySelectorAll(".dog :is(.nefer, .inpu)")].map((section) => ({
     section,
     artwork: section.querySelector(":scope > :is(figure, img)"),
   }));

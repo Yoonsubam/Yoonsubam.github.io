@@ -7,10 +7,12 @@
   <title>양윤수 | 3D 캐릭터 모델러 포트폴리오</title>
   <link rel="icon" href="/favicon.png" type="image/png">
   <link rel="stylesheet" href="/heru-opening.css?v=rivet-production-sequence">
+  <link rel="stylesheet" href="/heru-showcase.css?v=heru-scroll">
   <link rel="preload" as="image" href="/media/modeling-reel/cover-4k.webp" fetchpriority="high">
   <script defer src="/modeling-reel.js?v=rivet-media-handoff"></script>
   <script defer src="/rivet-turnaround.js?v=rivet-production-sequence"></script>
-  <script defer src="/home-interactions.js"></script>
+  <script defer src="/heru-showcase.js?v=heru-scroll"></script>
+  <script defer src="/home-interactions.js?v=heru-scroll"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#rivet-start">작품으로 바로가기</a>
@@ -193,29 +195,53 @@
             </nav>
           </div>
         </header>
-        <article class="heru page-grid" id="heru-start" aria-labelledby="heru-title" tabindex="-1">
-          <header class="chapter__head heru__head">
-            <div>
-              <p class="label">Project D.O.G / Heru</p>
-              <h3 id="heru-title">검을 든 헤루</h3>
-            </div>
-            <div class="chapter__intro">
-              <p>호루스 왕가의 생존자. 빠른 전투에 맞춰 검과 천 장식이 실루엣을 만듭니다.</p>
-              <div class="action-row">
-                <a href="/projects/#heru-start">제작 과정 <span aria-hidden="true">↗</span></a>
-                <a href="/projects/#heru-in-game">인게임 <span aria-hidden="true">↗</span></a>
+      </div>
+      <article class="heru-showcase" id="heru-start" aria-labelledby="heru-title" tabindex="-1">
+        <div class="heru-showcase__sequence">
+          <div class="heru-showcase__stage">
+            <div class="heru-showcase__visual">
+              <div class="heru-showcase__scene">
+                <div class="heru-showcase__silhouette" aria-hidden="true"></div>
+                <h3 class="heru-showcase__title" id="heru-title" lang="en">Heru</h3>
+                <div class="heru-showcase__model" role="img" aria-label="장검을 어깨에 멘 헤루의 전신 모델">
+                  <picture class="heru-showcase__first">
+                    <source media="(max-width: 699px)" srcset="/media/heru-scroll/first-small.webp">
+                    <img src="/media/heru-scroll/first.webp" width="1968" height="1696" alt="" loading="lazy" decoding="async">
+                  </picture>
+                  <picture class="heru-showcase__last" aria-hidden="true">
+                    <source media="(max-width: 699px)" srcset="/media/heru-scroll/last-small.webp">
+                    <img src="/media/heru-scroll/last.webp" width="1968" height="1696" alt="" loading="lazy" decoding="async">
+                  </picture>
+                  <canvas class="heru-showcase__frame" aria-hidden="true"></canvas>
+                  <video muted playsinline preload="none" aria-hidden="true" data-desktop-src="/media/heru-scroll/turnaround-desktop.mp4" data-mobile-src="/media/heru-scroll/turnaround-mobile.mp4"></video>
+                </div>
               </div>
             </div>
-          </header>
-          <figure class="heru__model">
-            <img src="/media/editorial/heru-finished.webp" width="1400" height="962" alt="검을 어깨에 멘 헤루의 전면과 후면 전신 렌더" loading="lazy" decoding="async">
-            <figcaption>완성 모델 <span>전면 · 후면</span></figcaption>
-          </figure>
-          <figure class="heru__wire">
-            <img src="/media/editorial/heru-wire.webp" width="1080" height="516" alt="헤루의 전신, 얼굴과 머리카락 로우폴리 와이어프레임" loading="lazy" decoding="async">
-            <figcaption>로우폴리 와이어프레임</figcaption>
-          </figure>
-        </article>
+            <div class="heru-showcase__production">
+              <ol class="heru-showcase__cards" role="list" aria-label="헤루 제작 이미지">
+                <li>
+                  <img src="/media/heru-scroll/modeling-800.webp" srcset="/media/heru-scroll/modeling-800.webp 800w, /media/heru-scroll/modeling-1600.webp 1600w" sizes="(min-width: 700px) and (min-aspect-ratio: 7/5) and (min-height: 560px) 33vw, min(90vw, 680px)" width="3192" height="1440" alt="모델링. 헤루의 옆면, 정면, 뒷면 전신과 얼굴 클로즈업" loading="lazy" decoding="async">
+                </li>
+                <li>
+                  <img src="/media/heru-scroll/uv-texture-800.webp" srcset="/media/heru-scroll/uv-texture-800.webp 800w, /media/heru-scroll/uv-texture-1600.webp 1600w" sizes="(min-width: 700px) and (min-aspect-ratio: 7/5) and (min-height: 560px) 33vw, min(90vw, 680px)" width="3192" height="1440" alt="UV와 텍스처. 헤루의 얼굴, 의상, 머리카락과 장검의 UV 배치 및 색상 맵" loading="lazy" decoding="async">
+                </li>
+                <li>
+                  <img src="/media/heru-scroll/wireframe-800.webp" srcset="/media/heru-scroll/wireframe-800.webp 800w, /media/heru-scroll/wireframe-1600.webp 1600w" sizes="(min-width: 700px) and (min-aspect-ratio: 7/5) and (min-height: 560px) 33vw, min(90vw, 680px)" width="3192" height="1367" alt="와이어프레임. 헤루 전신의 폴리곤 구조를 보여주는 네 방향의 렌더" loading="lazy" decoding="async">
+                </li>
+              </ol>
+              <a class="heru-showcase__link" href="/projects/#heru-start">제작 과정 <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+        </div>
+        <div class="heru-showcase__details wrap">
+          <div>
+            <h4>검을 든 헤루</h4>
+            <p>호루스 왕가의 생존자. 빠른 전투에 맞춰 검과 천 장식이 실루엣을 만듭니다.</p>
+          </div>
+          <div class="action-row"><a href="/projects/#heru-in-game">인게임 <span aria-hidden="true">↗</span></a></div>
+        </div>
+      </article>
+      <div class="wrap">
         <article class="nefer page-grid" id="nefer-start" aria-labelledby="nefer-title" tabindex="-1">
           <header class="nefer__head">
             <h3 id="nefer-title">Nefer</h3>
