@@ -15,6 +15,7 @@
   const desktopSource = { path: video.dataset.desktopSrc, codec: "avc1.640034", width: 3936, height: 1696 };
   const frameRate = 60;
   const lastFrame = 359;
+  const holdDistance = 170;
   const cardsStart = .63;
   const cardDuration = .10;
   // Center of the visible bounds every 15 source frames, measured after cropping.
@@ -214,8 +215,10 @@
   function getScroll() {
     const timeline = staged ? sequence : visual;
     const bounds = timeline.getBoundingClientRect();
-    const travel = bounds.height - scene.offsetHeight;
-    return { bounds, travel, progress: clamp((barHeight - bounds.top) / travel) };
+    const height = scene.offsetHeight;
+    const travel = bounds.height - height;
+    const distance = barHeight - bounds.top;
+    return { bounds, height, travel, distance };
   }
 
   function revealArtwork() {
@@ -257,21 +260,34 @@
   function render() {
     frameRequest = 0;
     if (!motion.matches) return;
-    const { bounds, progress } = getScroll();
-    if (!staged) renderCards(progress);
+    const { bounds, height, travel, distance } = getScroll();
+    if (!staged) renderCards();
     if (bounds.top <= innerHeight * 1.3 && bounds.bottom > barHeight) {
       revealArtwork();
       if (!source && !failed) startVideo();
     }
     if (bounds.bottom <= barHeight || bounds.top >= innerHeight) return;
-    if (staged) renderCards(progress);
+    if (staged) renderCards(clamp(distance / travel));
 
-    const turn = segment(progress, staged ? .10 : .14, staged ? cardsStart : .94);
+    // Let the scene enter empty, then slide the silhouette in before the front
+    // model starts at the pin. Keep the Rivet opening hold after it settles.
+    const silhouette = ease(segment(distance, -.68 * height, -.29 * height));
+    const arrivalEnd = .17 * height;
+    const arrival = ease(segment(distance, 0, arrivalEnd));
+    const turnEnd = (staged ? cardsStart - .045 : .94) * travel;
+    const turn = segment(distance, arrivalEnd + holdDistance, turnEnd);
     const target = Math.round(turn * lastFrame);
     const lastReady = lastStill.complete && lastStill.naturalWidth > 0;
     const poster = target === 0 || (target === lastFrame && lastReady);
     wantedFrame = poster || failed ? null : target;
-    if (poster) {
+    if (target === 0) {
+      clearSeek();
+      displayedFrame = 0;
+      if (source && video.currentTime !== 0) {
+        decodedFrame = null;
+        video.currentTime = 0;
+      }
+    } else if (poster) {
       displayedFrame = target;
       if (seekingFrame === null && seekTimeout) clearSeek();
     } else if (source) {
@@ -282,9 +298,12 @@
     const last = !first && (failed || (displayedFrame === lastFrame && lastReady));
     const position = failed ? turn : displayedFrame / lastFrame;
     // The sword swings widest in the first and third quarters of the source.
-    const travel = position + .09 * Math.sin(2 * Math.PI * position) - .08 * Math.sin(Math.PI * position) ** 2;
+    const modelTravel = position + .09 * Math.sin(2 * Math.PI * position) - .08 * Math.sin(Math.PI * position) ** 2;
+    scene.style.setProperty("--heru-silhouette-entry", silhouette);
+    scene.style.setProperty("--heru-arrival", arrival);
+    scene.style.setProperty("--heru-model-visibility", arrival > 0 ? "visible" : "hidden");
     scene.style.setProperty("--heru-turn", turn);
-    scene.style.setProperty("--heru-travel", travel);
+    scene.style.setProperty("--heru-travel", modelTravel);
     scene.style.setProperty("--heru-position", position);
     if (!staged) {
       const frame = failed ? (first ? 0 : lastFrame) : displayedFrame;

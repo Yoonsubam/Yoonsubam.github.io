@@ -612,8 +612,7 @@ figcaption span { font-weight: 400; }
 .rivet__production-inner {
   --material-scale: .86;
   display: grid;
-  justify-items: center;
-  gap: 14px;
+  justify-items: start;
   width: calc((min(100%, 1440px) - 2 * var(--gutter) - 24px) * var(--material-scale) + 24px);
   margin-inline: auto;
   padding-block: 16px 24px;
@@ -637,26 +636,26 @@ figcaption span { font-weight: 400; }
   from { transform: translateY(12px); }
   to { transform: translateY(0); }
 }
-.rivet__production-link {
+.production-link {
   display: inline-flex;
-  min-width: 120px;
-  min-height: 44px;
   align-items: center;
   justify-content: center;
-  padding-inline: 20px;
-  border: 1px solid #ffcf73;
-  border-radius: 4px;
-  color: #211c18;
-  background: #ffcf73;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: clamp(6px, 1vw, 14px);
+  padding-inline: 13px;
+  color: var(--production-link-color, #722116);
+  border: 1px solid currentColor;
+  border-radius: 3px;
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
-  scroll-margin-block: 12px;
 }
-.rivet__production-link:hover { background: #ffe0a4; }
-.rivet__production-link:focus-visible {
-  outline: 2px solid #ffcf73;
-  outline-offset: 4px;
+.production-link:hover { background: var(--production-link-hover, #aa281613); }
+.rivet__production-link {
+  --production-link-color: #fff5e8;
+  --production-link-hover: #fff5e813;
+  scroll-margin-block: 12px;
 }
 .rivet.is-animated:not(.is-staged) .rivet__production-inner {
   width: calc((min(100%, 620px) - 2 * var(--gutter)) * var(--material-scale));
@@ -755,12 +754,21 @@ figcaption span { font-weight: 400; }
   .rivet__description { font-size: 13px; }
 }
 
-.dog { color: #ebf0e7; background: #1b2928; --caption: #c1cfca; }
-.dog .label { color: var(--accent); }
-.dog__head { padding-bottom: clamp(37px, 6vw, 84px); border-bottom: 1px solid #78908970; }
+.dog {
+  --heru-sand: #d6cca8;
+  padding-block-end: 0;
+  color: #352018;
+  background: var(--heru-sand);
+}
+.dog__head { padding-bottom: clamp(37px, 6vw, 84px); }
 .dog__head .display { font-size: clamp(46px, 7.5vw, 114px); line-height: .92; letter-spacing: -.077em; }
 .dog__head .chapter__intro { flex: 0 1 270px; }
-.dog__characters { margin-top: 0; color: var(--caption); }
+.dog__works {
+  padding-block-end: var(--chapter-padding);
+  color: #ebf0e7;
+  background: #1b2928;
+  --caption: #c1cfca;
+}
 .heru, .nefer { --character-padding: clamp(24px, 4.5vw, 64px); padding-top: var(--character-padding); }
 .heru { padding-bottom: clamp(32px, 5vw, 72px); border-bottom: 1px solid #78908970; }
 .nefer { padding-bottom: clamp(54px, 8vw, 112px); align-items: start; }

@@ -6,12 +6,16 @@
   <meta name="description" content="3D 캐릭터 모델러 양윤수의 포트폴리오. Rivet과 Project D.O.G의 캐릭터 모델 및 제작 과정을 소개합니다.">
   <title>양윤수 | 3D 캐릭터 모델러 포트폴리오</title>
   <link rel="icon" href="/favicon.png" type="image/png">
-  <link rel="stylesheet" href="/heru-opening.css?v=rivet-production-sequence">
-  <link rel="stylesheet" href="/heru-showcase.css?v=heru-scroll">
+  <script>
+    document.documentElement.classList.add("heru-pending");
+    document.addEventListener("DOMContentLoaded", () => document.documentElement.classList.remove("heru-pending"), { once: true });
+  </script>
+  <link rel="stylesheet" href="/heru-opening.css?v=heru-entrance">
+  <link rel="stylesheet" href="/heru-showcase.css?v=heru-entrance">
   <link rel="preload" as="image" href="/media/modeling-reel/cover-4k.webp" fetchpriority="high">
   <script defer src="/modeling-reel.js?v=rivet-media-handoff"></script>
   <script defer src="/rivet-turnaround.js?v=rivet-production-sequence"></script>
-  <script defer src="/heru-showcase.js?v=heru-scroll"></script>
+  <script defer src="/heru-showcase.js?v=heru-entrance"></script>
   <script defer src="/home-interactions.js?v=heru-scroll"></script>
 </head>
 <body id="top">
@@ -169,7 +173,7 @@
               </div>
             </li>
           </ul>
-          <a class="rivet__production-link" href="/projects/#rivet-start">제작 과정</a>
+          <a class="production-link rivet__production-link" href="/projects/#rivet-start">제작 과정 <span aria-hidden="true">↗</span></a>
         </div>
       </div>
       <div class="rivet__stills action-row wrap">
@@ -188,11 +192,6 @@
               <a href="/projects/#project-dog">프로젝트 소개 <span aria-hidden="true">↗</span></a>
               <a href="/projects/#dog-gameplay">플레이 영상 <span aria-hidden="true">↗</span></a>
             </div>
-            <nav class="action-row dog__characters" aria-label="Project D.O.G 캐릭터">
-              <a href="#heru-start">Heru <span aria-hidden="true">↓</span></a>
-              <a href="#nefer-start">Nefer <span aria-hidden="true">↓</span></a>
-              <a href="#inpu-start">Inpu <span aria-hidden="true">↓</span></a>
-            </nav>
           </div>
         </header>
       </div>
@@ -206,7 +205,7 @@
                 <div class="heru-showcase__model" role="img" aria-label="장검을 어깨에 멘 헤루의 전신 모델">
                   <picture class="heru-showcase__first">
                     <source media="(max-width: 699px)" srcset="/media/heru-scroll/first-small.webp">
-                    <img src="/media/heru-scroll/first.webp" width="1968" height="1696" alt="" loading="lazy" decoding="async">
+                    <img src="/media/heru-scroll/first.webp" width="1968" height="1696" alt="" fetchpriority="low" decoding="sync">
                   </picture>
                   <picture class="heru-showcase__last" aria-hidden="true">
                     <source media="(max-width: 699px)" srcset="/media/heru-scroll/last-small.webp">
@@ -229,7 +228,7 @@
                   <img src="/media/heru-scroll/wireframe-800.webp" srcset="/media/heru-scroll/wireframe-800.webp 800w, /media/heru-scroll/wireframe-1600.webp 1600w" sizes="(min-width: 700px) and (min-aspect-ratio: 7/5) and (min-height: 560px) 33vw, min(90vw, 680px)" width="3192" height="1367" alt="와이어프레임. 헤루 전신의 폴리곤 구조를 보여주는 네 방향의 렌더" loading="lazy" decoding="async">
                 </li>
               </ol>
-              <a class="heru-showcase__link" href="/projects/#heru-start">제작 과정 <span aria-hidden="true">↗</span></a>
+              <a class="production-link heru-showcase__link" href="/projects/#heru-start">제작 과정 <span aria-hidden="true">↗</span></a>
             </div>
           </div>
         </div>
@@ -241,8 +240,8 @@
           <div class="action-row"><a href="/projects/#heru-in-game">인게임 <span aria-hidden="true">↗</span></a></div>
         </div>
       </article>
-      <div class="wrap">
-        <article class="nefer page-grid" id="nefer-start" aria-labelledby="nefer-title" tabindex="-1">
+      <div class="dog__works">
+        <article class="nefer page-grid wrap" id="nefer-start" aria-labelledby="nefer-title" tabindex="-1">
           <header class="nefer__head">
             <h3 id="nefer-title">Nefer</h3>
             <div class="action-row">
@@ -266,7 +265,7 @@
             <figcaption>얼굴 셰이프 키 <span>미소 · 걱정</span></figcaption>
           </figure>
         </article>
-        <article class="inpu" id="inpu-start" aria-labelledby="inpu-title" tabindex="-1">
+        <article class="inpu wrap" id="inpu-start" aria-labelledby="inpu-title" tabindex="-1">
           <img src="/media/editorial/inpu-portrait.webp" width="1440" height="758" alt="금으로 장식한 방패를 든 인푸의 상체 렌더" loading="lazy" decoding="async">
           <div class="inpu__copy" id="inpu-work">
             <h3 id="inpu-title">Inpu</h3>
