@@ -6,10 +6,11 @@
   <meta name="description" content="3D 캐릭터 모델러 양윤수의 포트폴리오. Rivet과 Project D.O.G의 캐릭터 모델 및 제작 과정을 소개합니다.">
   <title>양윤수 | 3D 캐릭터 모델러 포트폴리오</title>
   <link rel="icon" href="/favicon.png" type="image/png">
-  <link rel="stylesheet" href="/heru-opening.css?v=rivet-hd-hold">
+  <link rel="stylesheet" href="/heru-opening.css?v=rivet-production">
   <link rel="preload" as="image" href="/media/modeling-reel/cover-4k.webp" fetchpriority="high">
   <script defer src="/modeling-reel.js?v=rivet-media-handoff"></script>
-  <script defer src="/rivet-turnaround.js?v=native-detail"></script>
+  <script defer src="/rivet-turnaround.js?v=rivet-production"></script>
+  <script defer src="/home-interactions.js"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#rivet-start">작품으로 바로가기</a>
@@ -105,13 +106,70 @@
             <video class="rivet__video" muted playsinline preload="none" data-large-src="/media/rivet-scroll/turnaround-1800.mp4" data-src="/media/rivet-scroll/turnaround-1200.mp4" data-fallback-src="/media/rivet-scroll/turnaround.mp4" aria-hidden="true"></video>
             <canvas class="rivet__frame" width="1" height="1" aria-hidden="true"></canvas>
           </div>
-          <img class="rivet__expression rivet__expression--11" src="/media/rivet-scroll/rivet11.webp" width="516" height="660" alt="눈을 동그랗게 뜨고 놀란 리벳" loading="lazy" decoding="async">
-          <img class="rivet__expression rivet__expression--9" src="/media/rivet-scroll/rivet9.webp" width="429" height="660" alt="눈을 가늘게 뜨고 입을 다문 리벳" loading="lazy" decoding="async">
-          <img class="rivet__expression rivet__expression--8" src="/media/rivet-scroll/rivet8.webp" width="560" height="654" alt="입을 살짝 벌려 웃는 리벳" loading="lazy" decoding="async">
-          <img class="rivet__expression rivet__expression--10" src="/media/rivet-scroll/rivet10.webp" width="513" height="660" alt="정면을 바라보며 미소 짓는 리벳" loading="lazy" decoding="async">
-          <img class="rivet__expression rivet__expression--12" src="/media/rivet-scroll/rivet12.webp" width="542" height="660" alt="한쪽 눈을 찡그리고 혀를 내민 리벳" loading="lazy" decoding="async">
+          <img class="rivet__expression rivet__expression--11" src="/media/rivet-scroll/rivet11.webp" width="516" height="660" alt="눈을 동그랗게 뜨고 놀란 리벳" aria-describedby="rivet-surprise" loading="lazy" decoding="async">
+          <img class="rivet__expression rivet__expression--9" src="/media/rivet-scroll/rivet9.webp" width="429" height="660" alt="눈을 가늘게 뜨고 입을 다문 리벳" aria-describedby="rivet-anger" loading="lazy" decoding="async">
+          <img class="rivet__expression rivet__expression--8" src="/media/rivet-scroll/rivet8.webp" width="560" height="654" alt="입을 살짝 벌린 리벳" aria-describedby="rivet-pout" loading="lazy" decoding="async">
+          <img class="rivet__expression rivet__expression--10" src="/media/rivet-scroll/rivet10.webp" width="513" height="660" alt="정면을 바라보며 미소 짓는 리벳" aria-describedby="rivet-smile" loading="lazy" decoding="async">
+          <img class="rivet__expression rivet__expression--12" src="/media/rivet-scroll/rivet12.webp" width="542" height="660" alt="한쪽 눈을 찡그리고 혀를 내민 리벳" aria-describedby="rivet-teasing" loading="lazy" decoding="async">
+          <div class="rivet__callout rivet__callout--surprise" aria-hidden="true">
+            <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" focusable="false">
+              <path class="rivet__curve--wide" pathLength="1" d="M248 195 C274 152 371 178 399 208"/>
+              <path class="rivet__curve--portrait" pathLength="1" d="M58 108 C95 93 162 94 209 106"/>
+            </svg>
+            <span id="rivet-surprise" lang="en">Surprise</span>
+          </div>
+          <div class="rivet__callout rivet__callout--anger" aria-hidden="true">
+            <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" focusable="false">
+              <path class="rivet__curve--wide" pathLength="1" d="M178 745 C198 710 246 676 299 680 S375 709 407 602"/>
+              <path class="rivet__curve--portrait" pathLength="1" d="M42 569 C84 555 144 570 190 552"/>
+            </svg>
+            <span id="rivet-anger" lang="en">Anger</span>
+          </div>
+          <div class="rivet__callout rivet__callout--pout" aria-hidden="true">
+            <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" focusable="false">
+              <path class="rivet__curve--wide" pathLength="1" d="M597 150 C609 103 638 79 652 98"/>
+              <path class="rivet__curve--portrait" pathLength="1" d="M757 62 C791 44 866 43 918 57"/>
+            </svg>
+            <span id="rivet-pout" lang="en">Pout</span>
+          </div>
+          <div class="rivet__callout rivet__callout--smile" aria-hidden="true">
+            <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" focusable="false">
+              <path class="rivet__curve--wide" pathLength="1" d="M711 496 C744 468 775 407 808 468"/>
+              <path class="rivet__curve--portrait" pathLength="1" d="M800 340 C843 326 904 314 956 330"/>
+            </svg>
+            <span id="rivet-smile" lang="en">Smile</span>
+          </div>
+          <div class="rivet__callout rivet__callout--teasing" aria-hidden="true">
+            <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" focusable="false">
+              <path class="rivet__curve--wide" pathLength="1" d="M622 641 C641 697 669 731 690 730"/>
+              <path class="rivet__curve--portrait" pathLength="1" d="M864 648 C899 661 942 667 976 659"/>
+            </svg>
+            <span id="rivet-teasing" lang="en">Teasing</span>
+          </div>
         </div>
       </div>
+      <nav class="rivet__production" aria-label="Rivet 제작 자료">
+        <ul class="rivet__materials" role="list">
+          <li>
+            <a href="/media/rivet-portfolio/Rivet2.png">
+              <img src="/media/rivet-scroll/modeling.webp" width="3192" height="1440" alt="" loading="lazy" decoding="async">
+              <span>모델링 보기 <span aria-hidden="true">↗</span></span>
+            </a>
+          </li>
+          <li>
+            <a href="/media/rivet-portfolio/Rivet3.png">
+              <img src="/media/rivet-scroll/texture.webp" width="3192" height="1440" alt="" loading="lazy" decoding="async">
+              <span>텍스처 맵 보기 <span aria-hidden="true">↗</span></span>
+            </a>
+          </li>
+          <li>
+            <a href="/media/rivet-portfolio/rivet5.png">
+              <img src="/media/rivet-scroll/wireframe.webp" width="3192" height="1440" alt="" loading="lazy" decoding="async">
+              <span>와이어프레임 보기 <span aria-hidden="true">↗</span></span>
+            </a>
+          </li>
+        </ul>
+      </nav>
       <div class="rivet__stills action-row wrap">
         <a href="/media/rivet-scroll/first-2880.webp">턴어라운드 첫 이미지</a>
         <a href="/media/rivet-scroll/last-2880.webp">턴어라운드 마지막 이미지</a>
@@ -158,7 +216,7 @@
             <figcaption>로우폴리 와이어프레임</figcaption>
           </figure>
         </article>
-        <article class="nefer page-grid" id="nefer-start" aria-labelledby="nefer-title">
+        <article class="nefer page-grid" id="nefer-start" aria-labelledby="nefer-title" tabindex="-1">
           <header class="nefer__head">
             <h3 id="nefer-title">Nefer</h3>
             <div class="action-row">
@@ -182,7 +240,7 @@
             <figcaption>얼굴 셰이프 키 <span>미소 · 걱정</span></figcaption>
           </figure>
         </article>
-        <article class="inpu" id="inpu-start" aria-labelledby="inpu-title">
+        <article class="inpu" id="inpu-start" aria-labelledby="inpu-title" tabindex="-1">
           <img src="/media/editorial/inpu-portrait.webp" width="1440" height="758" alt="금으로 장식한 방패를 든 인푸의 상체 렌더" loading="lazy" decoding="async">
           <div class="inpu__copy" id="inpu-work">
             <h3 id="inpu-title">Inpu</h3>
@@ -218,8 +276,10 @@
           <header>
             <h2 id="works-title">다른 작업들</h2>
             <div class="action-row">
-              <a href="/projects/#works">작품 모아보기 <span aria-hidden="true">↗</span></a>
-              <a href="https://yoonsuyang.artstation.com/albums/14906897">ArtStation <span aria-hidden="true">↗</span></a>
+              <a class="artstation-link" href="https://yoonsuyang.artstation.com/albums/14906897">
+                <img src="/media/editorial/artstation-mark.svg" width="22" height="20" alt="">
+                <span lang="en">ArtStation</span><span aria-hidden="true">↗</span>
+              </a>
             </div>
           </header>
           <div class="studio__gallery">
@@ -253,7 +313,12 @@
               <div><dt>2023</dt><dd>경기미술대전 조소 부문 특선</dd></div>
             </dl>
           </details>
-          <div class="action-row" id="contact"><a href="mailto:yoonsubam@naver.com">yoonsubam@naver.com <span aria-hidden="true">↗</span></a></div>
+          <div class="action-row" id="contact">
+            <button type="button" class="email-copy" aria-label="yoonsubam@naver.com 이메일 주소 복사">
+              <span class="email-copy__address">yoonsubam@naver.com</span><span aria-hidden="true">복사</span>
+            </button>
+            <p class="email-copy__status" role="status" aria-atomic="true"></p>
+          </div>
         </div>
       </div>
     </section>

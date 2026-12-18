@@ -4,12 +4,16 @@
   const sequence = rivet.querySelector(".rivet__sequence");
   const scene = rivet.querySelector(".rivet__scene");
   const expressions = [...scene.querySelectorAll(".rivet__expression")];
+  const callouts = [...scene.querySelectorAll(".rivet__callout")];
+  const production = rivet.querySelector(".rivet__production");
+  const materials = [...production.querySelectorAll("li")];
   const masthead = document.querySelector(".masthead");
   const model = scene.querySelector(".rivet__model");
   const lastStill = model.querySelector(".rivet__last");
   const video = scene.querySelector("video");
   const canvas = scene.querySelector("canvas");
   const motion = window.matchMedia("(prefers-reduced-motion: no-preference) and (min-height: 470px)");
+  const wideStage = window.matchMedia("(min-width: 700px) and (aspect-ratio > 5/4) and (min-height: 560px)");
   const frameRate = 50;
   const lastFrame = 198;
   const arrivalEnd = .243;
@@ -17,8 +21,19 @@
   const turnDuration = .37;
   const expressionGap = .036;
   const expressionDuration = .06;
-  const exitDistance = .084;
-  const travelScale = arrivalEnd + turnDuration + expressionGap + expressions.length * expressionDuration + exitDistance;
+  const calloutGap = .024;
+  const calloutDuration = .056;
+  const expressionHold = .084;
+  const expressionExit = .22;
+  const secondTurnDuration = .43;
+  const materialDuration = .104;
+  // Scroll phases after the opening hold, in units of the responsive travel length.
+  const turnEnd = arrivalEnd + turnDuration;
+  const firstFade = turnEnd + expressionGap;
+  const firstCallout = firstFade + expressions.length * expressionDuration + calloutGap;
+  const exitStart = firstCallout + callouts.length * calloutDuration + expressionHold;
+  const secondTurnStart = exitStart + expressionExit;
+  const materialsStart = secondTurnStart + secondTurnDuration;
   const sources = [
     { path: video.dataset.largeSrc, codec: "avc1.640034", width: 3600, height: 2400 },
     { path: video.dataset.src, codec: "avc1.640033", width: 2400, height: 1600 },
@@ -33,16 +48,18 @@
   let sourceIndex = -1;
   let animationRequest = 0;
   let barHeight = 0;
+  let travelScale = 0;
+  let staged = false;
   let displayedFrame = 0;
   let decodedFrame = null;
   let seekingFrame = null;
+  let wantedFrame = null;
   let failed = false;
   let loading = false;
   let artworkRequested = false;
   let seekTimeout = 0;
 
   rivet.style.setProperty("--rivet-hold", `${holdDistance}px`);
-  rivet.style.setProperty("--rivet-travel-scale", travelScale);
 
   function makeCompositor() {
     // The MP4 holds the RGB render on the left and its grayscale alpha on the right.
@@ -141,6 +158,7 @@
     clearSeek();
     displayedFrame = 0;
     decodedFrame = null;
+    wantedFrame = null;
     if (loading) {
       loading = false;
       video.removeAttribute("src");
@@ -192,6 +210,18 @@
 
   function showSeekedFrame() {
     if (seekingFrame === null || video.seeking || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+    const frame = seekingFrame;
+    clearSeek();
+    // An in-flight seek may finish after crossing the seam or reversing the scroll.
+    // Keep the current frame if that result would move the pose away from the target.
+    const frameDistance = (a, b) => {
+      const difference = Math.abs(a - b);
+      return Math.min(difference, lastFrame + 1 - difference);
+    };
+    if (wantedFrame === null || frameDistance(frame, wantedFrame) > frameDistance(displayedFrame, wantedFrame)) {
+      scheduleRender();
+      return;
+    }
     try {
       if (!compositor.draw()) {
         loadNextSource();
@@ -201,8 +231,8 @@
       loadNextSource();
       return;
     }
-    decodedFrame = seekingFrame;
-    clearSeek();
+    decodedFrame = frame;
+    displayedFrame = frame;
     scheduleRender();
   }
 
@@ -214,12 +244,32 @@
     // Finish the active seek before requesting the newest target. Sample within its
     // 20 ms interval so fractional seek rounding cannot select an adjacent frame.
     seekingFrame = targetFrame;
-    video.currentTime = (targetFrame + .25) / frameRate;
+    const sampleTime = (targetFrame + .25) / frameRate;
+    if (Math.abs(video.currentTime - sampleTime) < .0001) showSeekedFrame();
+    else video.currentTime = sampleTime;
+  }
+
+  function renderMaterial(material, progress) {
+    const rise = ease(segment(progress, 0, .72));
+    const bounce = Math.sin(Math.PI * segment(progress, .72, 1)) * 5;
+    material.style.setProperty("--material-lift", `${(1 - rise) * 36 - bounce}px`);
+    material.style.setProperty("--material-opacity", ease(segment(progress, 0, .55)));
+    material.style.setProperty("--material-pointer", progress >= .55 ? "auto" : "none");
+  }
+
+  function travelFor(height) {
+    return (height - scene.offsetHeight - holdDistance) / travelScale;
   }
 
   function render() {
     animationRequest = 0;
     if (!motion.matches) return;
+    if (!staged) {
+      for (const material of materials) {
+        const top = material.getBoundingClientRect().top;
+        renderMaterial(material, segment(top, window.innerHeight - 4, window.innerHeight - 85));
+      }
+    }
     const bounds = sequence.getBoundingClientRect();
     if (bounds.bottom <= barHeight || bounds.top >= window.innerHeight) return;
     if (!artworkRequested) {
@@ -230,44 +280,63 @@
     }
 
     const height = scene.offsetHeight;
-    const travel = (bounds.height - height - holdDistance) / travelScale;
+    const travel = travelFor(bounds.height);
     const distance = barHeight - bounds.top;
+    const phase = (distance - holdDistance) / travel;
     const silhouette = segment(distance, -lead.offsetHeight - .4 * height, .09 * travel);
     const arrival = ease(segment(distance, .105 * travel, arrivalEnd * travel));
-    const turnStart = arrivalEnd * travel + holdDistance;
-    const turnEnd = turnStart + turnDuration * travel;
-    const turn = segment(distance, turnStart, turnEnd);
-    const targetFrame = Math.floor(turn * lastFrame);
+    const turn = segment(phase, arrivalEnd, turnEnd);
+    const leave = segment(phase, exitStart, secondTurnStart);
+    const secondTurn = segment(phase, secondTurnStart, materialsStart);
+    const targetFrame = secondTurn > 0
+      ? Math.min(lastFrame, Math.floor(secondTurn * (lastFrame + 1)))
+      : Math.floor(turn * lastFrame);
 
     if (distance >= .11 * travel && !loading && !failed) startVideo();
 
     // Keep the same pose and its associated position on screen while a seek is pending.
     const lastReady = lastStill.complete && lastStill.naturalWidth > 0;
-    if (targetFrame === 0 || (targetFrame === lastFrame && lastReady)) {
+    const usePoster = targetFrame === 0 || (targetFrame === lastFrame && lastReady);
+    wantedFrame = usePoster || failed ? null : targetFrame;
+    if (usePoster) {
       displayedFrame = targetFrame;
-      decodedFrame = null;
-      if (seekTimeout) clearSeek();
+      if (seekingFrame === null && seekTimeout) clearSeek();
     } else {
-      if (decodedFrame !== null) displayedFrame = decodedFrame;
+      if (decodedFrame === targetFrame) displayedFrame = decodedFrame;
       syncVideo(targetFrame);
     }
     const first = failed ? turn < .5 : displayedFrame === 0;
     const last = failed ? !first : displayedFrame === lastFrame && lastReady;
-    const position = failed ? turn : displayedFrame / lastFrame;
+    const position = failed || turn === 1 ? turn : displayedFrame / lastFrame;
     sceneStyle.setProperty("--rivet-silhouette", 1 - (1 - silhouette) ** 3);
     sceneStyle.setProperty("--rivet-arrival", arrival);
     sceneStyle.setProperty("--rivet-turn", position);
     sceneStyle.setProperty("--rivet-first", Number(first));
     sceneStyle.setProperty("--rivet-last", Number(last));
     sceneStyle.setProperty("--rivet-canvas", Number(!first && !last));
+    sceneStyle.setProperty("--rivet-face-lift", `${-ease(leave) * height}px`);
+    sceneStyle.setProperty("--rivet-face-visibility", 1 - ease(segment(leave, .55, 1)));
+    sceneStyle.setProperty("--rivet-settle", ease(secondTurn));
 
-    const atEnd = turn === 1 && (displayedFrame === lastFrame || failed);
-    const fadeLength = expressionDuration * travel;
-    const firstFade = turnEnd + expressionGap * travel;
+    const atEnd = turn === 1 && (lastReady || displayedFrame === lastFrame || failed);
     for (const [index, expression] of expressions.entries()) {
-      const start = firstFade + index * fadeLength;
-      const opacity = atEnd ? ease(segment(distance, start, start + fadeLength)) : 0;
+      const start = firstFade + index * expressionDuration;
+      const opacity = atEnd ? ease(segment(phase, start, start + expressionDuration)) : 0;
       expression.style.setProperty("--face-opacity", opacity);
+    }
+
+    const canDraw = atEnd && phase >= firstCallout && expressions.every((image) => image.complete);
+    for (const [index, callout] of callouts.entries()) {
+      const start = firstCallout + index * calloutDuration;
+      const progress = canDraw ? segment(phase, start, start + calloutDuration) : 0;
+      callout.style.setProperty("--draw", ease(progress));
+      callout.style.setProperty("--label-reveal", ease(segment(progress, .32, .96)));
+    }
+    if (staged) {
+      for (const [index, material] of materials.entries()) {
+        const start = materialsStart + index * materialDuration;
+        renderMaterial(material, segment(phase, start, start + materialDuration));
+      }
     }
   }
 
@@ -278,15 +347,31 @@
   }
 
   function configureMotion() {
+    staged = motion.matches && wideStage.matches;
+    travelScale = materialsStart + (staged ? materials.length * materialDuration + .13 : .09);
+    rivet.style.setProperty("--rivet-travel-scale", travelScale);
     rivet.classList.toggle("is-animated", motion.matches);
+    rivet.classList.toggle("is-staged", staged);
     if (!motion.matches) {
       stopLoading();
       sourceIndex = -1;
       scene.removeAttribute("style");
       for (const expression of expressions) expression.style.removeProperty("--face-opacity");
+      for (const callout of callouts) callout.removeAttribute("style");
+      for (const material of materials) material.removeAttribute("style");
     }
     measure();
   }
+
+  production.addEventListener("focusin", (event) => {
+    if (!staged) return;
+    const index = materials.indexOf(event.target.closest("li"));
+    if (index < 0) return;
+    const bounds = sequence.getBoundingClientRect();
+    const revealAt = holdDistance + (materialsStart + (index + 1) * materialDuration) * travelFor(bounds.height);
+    const remaining = bounds.top - barHeight + revealAt;
+    if (remaining > 1) window.scrollBy({ top: remaining, behavior: "instant" });
+  });
 
   video.addEventListener("loadedmetadata", () => {
     if (!loading) return;
@@ -300,11 +385,16 @@
     if (loading) loadNextSource();
   });
   lastStill.addEventListener("load", scheduleRender);
+  for (const expression of expressions) {
+    expression.addEventListener("load", scheduleRender);
+    expression.addEventListener("error", scheduleRender);
+  }
   canvas.addEventListener("webglcontextlost", useStills);
   window.addEventListener("scroll", scheduleRender, { passive: true });
   window.addEventListener("resize", measure);
   window.addEventListener("pageshow", measure);
   motion.addEventListener("change", configureMotion);
+  wideStage.addEventListener("change", configureMotion);
   new ResizeObserver(measure).observe(masthead);
   configureMotion();
 })();
