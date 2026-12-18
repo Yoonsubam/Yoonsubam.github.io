@@ -50,6 +50,7 @@
   let barHeight = 0;
   let travelScale = 0;
   let staged = false;
+  let activeMaterial = -1;
   let displayedFrame = 0;
   let decodedFrame = null;
   let seekingFrame = null;
@@ -249,12 +250,34 @@
     else video.currentTime = sampleTime;
   }
 
-  function renderMaterial(material, progress) {
-    const rise = ease(segment(progress, 0, .72));
-    const bounce = Math.sin(Math.PI * segment(progress, .72, 1)) * 5;
-    material.style.setProperty("--material-lift", `${(1 - rise) * 36 - bounce}px`);
-    material.style.setProperty("--material-opacity", ease(segment(progress, 0, .55)));
-    material.style.setProperty("--material-pointer", progress >= .55 ? "auto" : "none");
+  function setActiveMaterial(index) {
+    if (index === activeMaterial) return;
+    materials[activeMaterial]?.classList.remove("is-active");
+    materials[index]?.classList.add("is-active");
+    production.classList.toggle("has-active-material", index >= 0);
+    activeMaterial = index;
+  }
+
+  function materialAtPhase(phase) {
+    if (phase < materialsStart) return -1;
+    return Math.min(materials.length - 1, Math.floor((phase - materialsStart) / materialDuration));
+  }
+
+  function visibleMaterial() {
+    const bottom = window.innerHeight;
+    const center = (barHeight + bottom) / 2;
+    let nearest = -1;
+    let nearestDistance = Infinity;
+
+    for (const [index, material] of materials.entries()) {
+      const bounds = material.getBoundingClientRect();
+      if (bounds.bottom <= barHeight || bounds.top >= bottom) continue;
+      const distance = Math.abs((bounds.top + bounds.bottom) / 2 - center);
+      if (distance >= nearestDistance) continue;
+      nearest = index;
+      nearestDistance = distance;
+    }
+    return nearest;
   }
 
   function travelFor(height) {
@@ -264,13 +287,11 @@
   function render() {
     animationRequest = 0;
     if (!motion.matches) return;
-    if (!staged) {
-      for (const material of materials) {
-        const top = material.getBoundingClientRect().top;
-        renderMaterial(material, segment(top, window.innerHeight - 4, window.innerHeight - 85));
-      }
-    }
     const bounds = sequence.getBoundingClientRect();
+    const travel = travelFor(bounds.height);
+    const distance = barHeight - bounds.top;
+    const phase = (distance - holdDistance) / travel;
+    setActiveMaterial(staged && bounds.bottom > barHeight ? materialAtPhase(phase) : visibleMaterial());
     if (bounds.bottom <= barHeight || bounds.top >= window.innerHeight) return;
     if (!artworkRequested) {
       // The opening poster starts outside the clipped scene, where native lazy loading
@@ -280,9 +301,6 @@
     }
 
     const height = scene.offsetHeight;
-    const travel = travelFor(bounds.height);
-    const distance = barHeight - bounds.top;
-    const phase = (distance - holdDistance) / travel;
     const silhouette = segment(distance, -lead.offsetHeight - .4 * height, .09 * travel);
     const arrival = ease(segment(distance, .105 * travel, arrivalEnd * travel));
     const turn = segment(phase, arrivalEnd, turnEnd);
@@ -332,12 +350,6 @@
       callout.style.setProperty("--draw", ease(progress));
       callout.style.setProperty("--label-reveal", ease(segment(progress, .32, .96)));
     }
-    if (staged) {
-      for (const [index, material] of materials.entries()) {
-        const start = materialsStart + index * materialDuration;
-        renderMaterial(material, segment(phase, start, start + materialDuration));
-      }
-    }
   }
 
   function measure() {
@@ -358,19 +370,25 @@
       scene.removeAttribute("style");
       for (const expression of expressions) expression.style.removeProperty("--face-opacity");
       for (const callout of callouts) callout.removeAttribute("style");
-      for (const material of materials) material.removeAttribute("style");
+      setActiveMaterial(-1);
     }
     measure();
   }
 
   production.addEventListener("focusin", (event) => {
-    if (!staged) return;
+    if (!motion.matches || !event.target.matches(":focus-visible")) return;
     const index = materials.indexOf(event.target.closest("li"));
     if (index < 0) return;
+    if (!staged) {
+      event.target.scrollIntoView({ block: "center", behavior: "instant" });
+      return;
+    }
     const bounds = sequence.getBoundingClientRect();
-    const revealAt = holdDistance + (materialsStart + (index + 1) * materialDuration) * travelFor(bounds.height);
-    const remaining = bounds.top - barHeight + revealAt;
-    if (remaining > 1) window.scrollBy({ top: remaining, behavior: "instant" });
+    const travel = travelFor(bounds.height);
+    const phase = (barHeight - bounds.top - holdDistance) / travel;
+    if (materialAtPhase(phase) === index && bounds.bottom >= window.innerHeight) return;
+    const revealAt = holdDistance + (materialsStart + (index + .5) * materialDuration) * travel;
+    window.scrollBy({ top: bounds.top - barHeight + revealAt, behavior: "instant" });
   });
 
   video.addEventListener("loadedmetadata", () => {

@@ -622,10 +622,18 @@ figcaption span { font-weight: 400; }
   display: block;
   color: inherit;
   text-decoration: none;
-  opacity: var(--material-opacity, 1);
-  transform: translateY(var(--material-lift, 0px));
 }
+.rivet__material-image { overflow: clip; background: #4a4d52; }
 .rivet__materials img { display: block; width: 100%; height: auto; }
+.rivet.is-animated .rivet__materials img { opacity: .48; }
+.rivet.is-animated .rivet__materials .is-active img {
+  opacity: 1;
+  animation: rivet-material-rise 240ms ease-out;
+}
+@keyframes rivet-material-rise {
+  from { transform: translateY(12px); }
+  to { transform: translateY(0); }
+}
 .rivet__materials a > span {
   display: flex;
   min-height: 44px;
@@ -638,12 +646,14 @@ figcaption span { font-weight: 400; }
   font-weight: 600;
 }
 .rivet__materials a:hover > span,
-.rivet__materials a:focus > span { text-decoration: underline; }
-.rivet__materials a:focus {
+.rivet__materials a:focus-visible > span { text-decoration: underline; }
+.rivet__materials a:focus-visible {
   outline: 2px solid #ffcf73;
   outline-offset: 2px;
-  opacity: 1;
-  transform: none;
+}
+.rivet.is-animated:not(.is-staged) .rivet__materials {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 620px;
 }
 .rivet.is-staged { display: grid; grid-template-columns: minmax(0, 1fr); }
 .rivet.is-staged :is(.rivet__sequence, .rivet__production) { grid-area: 2 / 1; }
@@ -657,6 +667,7 @@ figcaption span { font-weight: 400; }
   height: var(--rivet-stage-height);
   pointer-events: none;
 }
+.rivet.is-staged .rivet__production:not(.has-active-material) { opacity: 0; }
 .rivet.is-staged .rivet__materials {
   --materials-width: min(30vw, calc((var(--rivet-stage-height) - 126px) * .64));
   grid-template-columns: minmax(0, 1fr);
@@ -665,11 +676,9 @@ figcaption span { font-weight: 400; }
   margin: 0 0 0 calc(73.5% - var(--materials-width) / 2);
   padding: 0;
 }
-.rivet.is-staged .rivet__materials a {
-  opacity: var(--material-opacity, 0);
-  pointer-events: var(--material-pointer, none);
+.rivet.is-staged .rivet__production.has-active-material .rivet__materials a {
+  pointer-events: auto;
 }
-.rivet.is-staged .rivet__materials a:focus { opacity: 1; }
 .rivet.is-staged .rivet__materials a > span { min-height: 32px; }
 
 @media (max-aspect-ratio: 5/4) {
