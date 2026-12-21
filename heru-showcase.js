@@ -1,3 +1,5 @@
+import { makeAlphaCompositor, sampleAlphaBounds } from "./alpha-video.js";
+
 (() => {
   const showcase = document.querySelector(".heru-showcase");
   const sequence = showcase.querySelector(".heru-showcase__sequence");
@@ -18,12 +20,16 @@
   const holdDistance = 170;
   const cardsStart = .63;
   const cardDuration = .10;
-  // Center of the visible bounds every 15 source frames, measured after cropping.
-  // The final sample is frame 359.
-  const mobileCenters = [
-    .5447, .5866, .6263, .6611, .6827, .6908, .6834, .6415, .5897,
-    .5137, .4703, .4311, .4256, .3824, .3473, .3272, .3239, .3323,
-    .3504, .3963, .4548, .4881, .5074, .5163, .5412,
+  // The latest source's horizontal alpha bounds every 15 frames, including the sword.
+  const modelLeft = [
+    .3172, .3424, .3478, .3554, .3707, .3943, .4218, .4025, .3920, .3798,
+    .3418, .3047, .1913, .0947, .0315, .0062, .0162, .0573, .1219, .2063,
+    .3044, .3591, .3716, .3520, .3384,
+  ];
+  const modelRight = [
+    .7469, .8322, .9065, .9626, .9918, .9872, .9447, .8648, .7523, .7024,
+    .6290, .6318, .6485, .6689, .6607, .6471, .6321, .6108, .5830, .5836,
+    .5978, .6120, .6959, .7188, .7421,
   ];
   const clamp = (value) => Math.max(0, Math.min(1, value));
   const segment = (value, start, end) => clamp((value - start) / (end - start));
@@ -41,86 +47,6 @@
   let displayedFrame = 0;
   let decodedFrame = null;
   let seekTimeout = 0;
-
-  function makeCompositor() {
-    // Same side-by-side RGB and alpha convention as the Rivet player.
-    const gl = canvas.getContext("webgl", { premultipliedAlpha: false, preserveDrawingBuffer: true });
-    if (!gl) return null;
-    const maxTexture = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-    const { precision } = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
-
-    function compile(type, code) {
-      const shader = gl.createShader(type);
-      gl.shaderSource(shader, code);
-      gl.compileShader(shader);
-      return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null;
-    }
-
-    const vertex = compile(gl.VERTEX_SHADER, `
-      attribute vec2 position;
-      varying vec2 uv;
-      void main() {
-        uv = position * vec2(0.5, -0.5) + 0.5;
-        gl_Position = vec4(position, 0.0, 1.0);
-      }`);
-    const fragment = compile(gl.FRAGMENT_SHADER, `
-      #ifdef GL_FRAGMENT_PRECISION_HIGH
-      precision highp float;
-      #else
-      precision mediump float;
-      #endif
-      uniform sampler2D packedFrame;
-      uniform float halfTexel;
-      varying vec2 uv;
-      void main() {
-        float x = clamp(uv.x * 0.5, halfTexel, 0.5 - halfTexel);
-        vec3 rgb = texture2D(packedFrame, vec2(x, uv.y)).rgb;
-        float mask = texture2D(packedFrame, vec2(x + 0.5, uv.y)).r;
-        float alpha = clamp((mask * 255.0 - 2.0) / 251.0, 0.0, 1.0);
-        gl_FragColor = vec4(rgb, alpha);
-      }`);
-    if (!vertex || !fragment) return null;
-
-    const program = gl.createProgram();
-    gl.attachShader(program, vertex);
-    gl.attachShader(program, fragment);
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-    gl.useProgram(program);
-
-    const quad = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, quad);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    const position = gl.getAttribLocation(program, "position");
-    gl.enableVertexAttribArray(position);
-    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    const halfTexel = gl.getUniformLocation(program, "halfTexel");
-
-    return {
-      supports({ width, height }) {
-        return width <= maxTexture && height <= maxTexture && (precision > 0 || width < 2048);
-      },
-      draw() {
-        gl.uniform1f(halfTexel, .5 / video.videoWidth);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
-        if (gl.getError() !== gl.NO_ERROR) return false;
-        const width = video.videoWidth / 2;
-        const height = video.videoHeight;
-        if (canvas.width !== width || canvas.height !== height) {
-          canvas.width = width;
-          canvas.height = height;
-        }
-        gl.viewport(0, 0, canvas.width, canvas.height);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-        return gl.getError() === gl.NO_ERROR;
-      },
-    };
-  }
 
   function scheduleRender() {
     if (!frameRequest) frameRequest = requestAnimationFrame(render);
@@ -170,7 +96,7 @@
   }
 
   function startVideo() {
-    compositor ||= makeCompositor();
+    compositor ||= makeAlphaCompositor(canvas, video);
     const connection = navigator.connection;
     const constrained = connection?.saveData || /^(slow-)?2g$/.test(connection?.effectiveType);
     loadSource(staged && !constrained ? desktopSource : mobileSource);
@@ -305,15 +231,13 @@
     scene.style.setProperty("--heru-turn", turn);
     scene.style.setProperty("--heru-travel", modelTravel);
     scene.style.setProperty("--heru-position", position);
-    if (!staged) {
-      const frame = failed ? (first ? 0 : lastFrame) : displayedFrame;
-      const step = Math.min(mobileCenters.length - 2, Math.floor(frame / 15));
-      const blend = (frame - step * 15) / (step === mobileCenters.length - 2 ? 14 : 15);
-      const center = mobileCenters[step] + (mobileCenters[step + 1] - mobileCenters[step]) * blend;
-      const drift = Math.cos(Math.PI * position);
-      scene.style.setProperty("--heru-mobile-center", center);
-      scene.style.setProperty("--heru-mobile-bias", Math.sign(drift) * drift ** 8);
-    }
+    const frame = failed ? (first ? 0 : lastFrame) : displayedFrame;
+    // Include the largest deviation between measured and interpolated frame bounds.
+    const { left, right } = sampleAlphaBounds(frame, modelLeft, modelRight, .012);
+    const drift = Math.cos(Math.PI * position);
+    scene.style.setProperty("--heru-model-left", left);
+    scene.style.setProperty("--heru-model-right", right);
+    scene.style.setProperty("--heru-mobile-bias", Math.sign(drift) * drift ** 8);
     scene.style.setProperty("--heru-first", Number(first));
     scene.style.setProperty("--heru-last", Number(last));
     scene.style.setProperty("--heru-frame", Number(!first && !last));

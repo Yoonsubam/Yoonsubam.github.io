@@ -10,13 +10,15 @@
     document.documentElement.classList.add("heru-pending");
     document.addEventListener("DOMContentLoaded", () => document.documentElement.classList.remove("heru-pending"), { once: true });
   </script>
-  <link rel="stylesheet" href="/heru-opening.css?v=heru-entrance">
-  <link rel="stylesheet" href="/heru-showcase.css?v=heru-entrance">
-  <link rel="preload" as="image" href="/media/modeling-reel/cover-4k.webp" fetchpriority="high">
-  <script defer src="/modeling-reel.js?v=rivet-media-handoff"></script>
-  <script defer src="/rivet-turnaround.js?v=rivet-production-sequence"></script>
-  <script defer src="/heru-showcase.js?v=heru-entrance"></script>
-  <script defer src="/home-interactions.js?v=heru-scroll"></script>
+  <link rel="stylesheet" href="/heru-opening.css?v=shared-stage">
+  <link rel="stylesheet" href="/heru-showcase.css?v=shared-stage">
+  <link rel="stylesheet" href="/duo-showcase.css">
+  <link rel="preload" as="image" href="/media/modeling-reel/cover-blender-front.webp" fetchpriority="high">
+  <script defer src="/modeling-reel.js?v=blender-front"></script>
+  <script defer src="/rivet-turnaround.js?v=rivet-staircase"></script>
+  <script type="module" src="/heru-showcase.js?v=heru-source-2"></script>
+  <script type="module" src="/duo-showcase.js"></script>
+  <script defer src="/home-interactions.js?v=shared-stage"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#rivet-start">작품으로 바로가기</a>
@@ -36,8 +38,8 @@
       <div class="cover__stage">
         <div class="cover__visual">
           <div class="cover__reel">
-            <video controls playsinline preload="none" aria-label="모델링 릴" width="3840" height="2160" poster="/media/modeling-reel/cover-4k.webp" src="/media/modeling-reel/modeling-reel-4k.mp4"></video>
-            <img class="cover__poster" src="/media/modeling-reel/cover-4k.webp" width="3840" height="2160" alt="" fetchpriority="high">
+            <video controls playsinline preload="none" aria-label="모델링 릴" width="3840" height="2160" poster="/media/modeling-reel/cover-blender-front.webp" src="/media/modeling-reel/modeling-reel-4k.mp4#t=0.508842"></video>
+            <img class="cover__poster" src="/media/modeling-reel/cover-blender-front.webp" width="3840" height="2160" alt="" fetchpriority="high">
           </div>
           <div class="cover__type wrap">
             <div class="cover__wordmark">
@@ -204,15 +206,15 @@
                 <h3 class="heru-showcase__title" id="heru-title" lang="en">Heru</h3>
                 <div class="heru-showcase__model" role="img" aria-label="장검을 어깨에 멘 헤루의 전신 모델">
                   <picture class="heru-showcase__first">
-                    <source media="(max-width: 699px)" srcset="/media/heru-scroll/first-small.webp">
-                    <img src="/media/heru-scroll/first.webp" width="1968" height="1696" alt="" fetchpriority="low" decoding="sync">
+                    <source media="(max-width: 699px)" srcset="/media/heru-scroll/first-small-v2.webp">
+                    <img src="/media/heru-scroll/first-v2.webp" width="1968" height="1696" alt="" fetchpriority="low" decoding="sync">
                   </picture>
                   <picture class="heru-showcase__last" aria-hidden="true">
-                    <source media="(max-width: 699px)" srcset="/media/heru-scroll/last-small.webp">
-                    <img src="/media/heru-scroll/last.webp" width="1968" height="1696" alt="" loading="lazy" decoding="async">
+                    <source media="(max-width: 699px)" srcset="/media/heru-scroll/last-small-v2.webp">
+                    <img src="/media/heru-scroll/last-v2.webp" width="1968" height="1696" alt="" loading="lazy" decoding="async">
                   </picture>
                   <canvas class="heru-showcase__frame" aria-hidden="true"></canvas>
-                  <video muted playsinline preload="none" aria-hidden="true" data-desktop-src="/media/heru-scroll/turnaround-desktop.mp4" data-mobile-src="/media/heru-scroll/turnaround-mobile.mp4"></video>
+                  <video muted playsinline preload="none" aria-hidden="true" data-desktop-src="/media/heru-scroll/turnaround-desktop-v2.mp4" data-mobile-src="/media/heru-scroll/turnaround-mobile-v2.mp4"></video>
                 </div>
               </div>
             </div>
@@ -240,43 +242,59 @@
           <div class="action-row"><a href="/projects/#heru-in-game">인게임 <span aria-hidden="true">↗</span></a></div>
         </div>
       </article>
-      <div class="dog__works">
-        <article class="nefer page-grid wrap" id="nefer-start" aria-labelledby="nefer-title" tabindex="-1">
-          <header class="nefer__head">
-            <h3 id="nefer-title">Nefer</h3>
-            <div class="action-row">
-              <a href="/projects/#nefer-start">제작 과정 <span aria-hidden="true">↗</span></a>
-              <a href="/projects/#nefer-expressions">표정 작업 <span aria-hidden="true">↗</span></a>
+      <section class="duo-showcase" aria-labelledby="nefer-title inpu-title">
+        <div class="duo__sequence">
+          <span class="duo__anchor" id="nefer-start" tabindex="-1" aria-label="Nefer"></span>
+          <span class="duo__anchor" id="inpu-start" tabindex="-1" aria-label="Inpu"></span>
+          <div class="duo__stage">
+            <div class="duo__character duo__character--nefer">
+              <h3 class="duo__title" id="nefer-title" lang="en">Nefer</h3>
+              <div class="duo__silhouette" aria-hidden="true"></div>
+              <div class="duo__model" role="img" aria-label="지팡이를 든 네페르의 전신 모델">
+                <picture class="duo__first">
+                  <source media="(max-width: 699px)" srcset="/media/duo-scroll/nefer/first-small.webp">
+                  <img src="/media/duo-scroll/nefer/first.webp" width="1512" height="1664" alt="" loading="lazy" decoding="async">
+                </picture>
+                <picture class="duo__last" aria-hidden="true">
+                  <source media="(max-width: 699px)" srcset="/media/duo-scroll/nefer/last-small.webp">
+                  <img src="/media/duo-scroll/nefer/last.webp" width="1512" height="1664" alt="" loading="lazy" decoding="async">
+                </picture>
+                <canvas aria-hidden="true"></canvas>
+                <video muted playsinline preload="none" aria-hidden="true" data-source="/media/duo-scroll/nefer/"></video>
+              </div>
             </div>
-          </header>
-          <figure class="nefer__portrait">
-            <img src="/media/editorial/nefer-portrait.webp" width="960" height="960" alt="청록색 눈과 금빛 지팡이가 보이는 네페르의 상체 렌더" loading="lazy" decoding="async">
-            <figcaption>완성 모델 <span>얼굴 · 장비</span></figcaption>
-          </figure>
-          <figure class="nefer__model">
-            <img src="/media/editorial/nefer-finished.webp" width="620" height="862" alt="지팡이를 든 네페르의 정면 전신 렌더" loading="lazy" decoding="async">
-            <figcaption>전신</figcaption>
-          </figure>
-          <figure class="nefer__expressions">
-            <div>
-              <img src="/media/process/nefer-expression-01.webp" width="680" height="680" alt="살짝 웃는 네페르 얼굴 모델" loading="lazy" decoding="async">
-              <img src="/media/process/nefer-expression-04.webp" width="680" height="680" alt="걱정하는 네페르 얼굴 모델" loading="lazy" decoding="async">
+            <div class="duo__character duo__character--inpu">
+              <h3 class="duo__title" id="inpu-title" lang="en">Inpu</h3>
+              <div class="duo__silhouette" aria-hidden="true"></div>
+              <div class="duo__model" role="img" aria-label="방패를 든 인푸의 전신 모델">
+                <picture class="duo__first">
+                  <source media="(max-width: 699px)" srcset="/media/duo-scroll/inpu/first-small.webp">
+                  <img src="/media/duo-scroll/inpu/first.webp" width="1712" height="1472" alt="" loading="lazy" decoding="async">
+                </picture>
+                <picture class="duo__last" aria-hidden="true">
+                  <source media="(max-width: 699px)" srcset="/media/duo-scroll/inpu/last-small.webp">
+                  <img src="/media/duo-scroll/inpu/last.webp" width="1712" height="1472" alt="" loading="lazy" decoding="async">
+                </picture>
+                <canvas aria-hidden="true"></canvas>
+                <video muted playsinline preload="none" aria-hidden="true" data-source="/media/duo-scroll/inpu/"></video>
+              </div>
             </div>
-            <figcaption>얼굴 셰이프 키 <span>미소 · 걱정</span></figcaption>
-          </figure>
-        </article>
-        <article class="inpu wrap" id="inpu-start" aria-labelledby="inpu-title" tabindex="-1">
-          <img src="/media/editorial/inpu-portrait.webp" width="1440" height="758" alt="금으로 장식한 방패를 든 인푸의 상체 렌더" loading="lazy" decoding="async">
-          <div class="inpu__copy" id="inpu-work">
-            <h3 id="inpu-title">Inpu</h3>
-            <p>방패를 든 지하의 수호자.</p>
-            <div class="action-row">
-              <a href="/projects/#inpu-start">제작 과정 <span aria-hidden="true">↗</span></a>
-              <a href="/projects/#inpu-in-game">인게임 <span aria-hidden="true">↗</span></a>
-            </div>
+            <img class="duo__sheet duo__sheet--nefer" src="/media/duo-scroll/nefer/modeling.webp" width="1440" height="650" alt="여러 방향에서 본 네페르의 모델링과 얼굴 확대" loading="lazy" decoding="async">
+            <img class="duo__sheet duo__sheet--inpu" src="/media/duo-scroll/inpu/modeling.webp" width="1440" height="650" alt="여러 방향에서 본 인푸의 모델링과 얼굴 확대" loading="lazy" decoding="async">
           </div>
-        </article>
-      </div>
+        </div>
+        <div class="duo__details wrap">
+          <nav class="action-row" aria-label="네페르 작품 링크">
+            <a class="production-link" href="/projects/#nefer-start">Nefer 제작 과정 <span aria-hidden="true">↗</span></a>
+            <a href="/projects/#nefer-expressions">표정 작업 <span aria-hidden="true">↗</span></a>
+            <a href="/projects/#nefer-in-game">인게임 <span aria-hidden="true">↗</span></a>
+          </nav>
+          <nav class="action-row" id="inpu-work" aria-label="인푸 작품 링크">
+            <a class="production-link" href="/projects/#inpu-start">Inpu 제작 과정 <span aria-hidden="true">↗</span></a>
+            <a href="/projects/#inpu-in-game">인게임 <span aria-hidden="true">↗</span></a>
+          </nav>
+        </div>
+      </section>
     </section>
 
     <section class="chapter studio" aria-label="셰이딩과 기타 작업">

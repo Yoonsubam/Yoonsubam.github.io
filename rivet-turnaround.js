@@ -375,7 +375,7 @@
   productionLink.addEventListener("focus", () => {
     if (!staged || !productionLink.matches(":focus-visible")) return;
     const linkBounds = productionLink.getBoundingClientRect();
-    if (activeMaterial >= 0 && linkBounds.top >= barHeight && linkBounds.bottom <= window.innerHeight) return;
+    if (activeMaterial === materials.length - 1 && linkBounds.top >= barHeight && linkBounds.bottom <= window.innerHeight) return;
     const bounds = sequence.getBoundingClientRect();
     const travel = travelFor(bounds.height);
     const revealAt = holdDistance + (materialsStart + (materials.length - .5) * materialDuration) * travel;

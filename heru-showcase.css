@@ -42,16 +42,20 @@
 }
 
 .heru-showcase__model {
-  --heru-mobile-left: calc(50cqw + 12cqw * var(--heru-mobile-bias, 1));
-  --heru-mobile-width: min(136cqw, 850px, (100cqh - 135px) * 1968 / 1696);
+  --bounds-left: var(--heru-model-left, .3052);
+  --bounds-right: var(--heru-model-right, .7589);
+  --bounds-center: calc((var(--bounds-left) + var(--bounds-right)) / 2);
+  --bounds-half-width: calc((var(--bounds-right) - var(--bounds-left)) / 2);
+  --model-width: min(136cqw, 850px, (100cqh - 135px) * 1968 / 1696, (100cqw - 16px) / (2 * var(--bounds-half-width)));
+  --model-inset: calc(8px + var(--model-width) * var(--bounds-half-width));
+  --model-center: clamp(var(--model-inset), calc(50cqw + 12cqw * var(--heru-mobile-bias, 1)), 100cqw - var(--model-inset));
   position: absolute;
-  left: var(--heru-mobile-left);
+  left: calc(var(--model-center) - var(--model-width) * var(--bounds-center));
   bottom: min(7cqh, 44px);
-  width: var(--heru-mobile-width);
+  width: var(--model-width);
   aspect-ratio: 1968 / 1696;
   visibility: var(--heru-model-visibility, visible);
-  transform: translateX(calc(-100% * var(--heru-mobile-center, .5447)));
-  translate: calc((100cqw - var(--heru-mobile-left) + var(--heru-mobile-width) * var(--heru-mobile-center, .5447)) * (1 - var(--heru-arrival, 1)));
+  translate: calc((100cqw - var(--model-center) + var(--model-width) * var(--bounds-center)) * (1 - var(--heru-arrival, 1)));
 }
 
 .heru-showcase__model > :is(picture, canvas, video) {
@@ -122,13 +126,14 @@
   .heru-showcase__model {
     --heru-from: calc(100cqw - 100.35cqh);
     --heru-to: calc(4.65cqw - 41cqh);
-    left: calc(var(--heru-from) + (var(--heru-to) - var(--heru-from)) * var(--heru-travel, 0));
+    --heru-desktop-left: calc(var(--heru-from) + (var(--heru-to) - var(--heru-from)) * var(--heru-travel, 0));
+    --model-height: calc(99.4cqh - 8.5cqh * var(--heru-position, 0) * (1 - var(--heru-position, 0)));
+    --model-width: calc(var(--model-height) * 1968 / 1696);
+    left: clamp(8px - var(--model-width) * var(--bounds-left), var(--heru-desktop-left), 100cqw - 8px - var(--model-width) * var(--bounds-right));
     top: .55%;
     bottom: auto;
-    height: calc(101.8% - 8.5% * var(--heru-position, 0) * (1 - var(--heru-position, 0)));
-    width: auto;
-    transform: none;
-    translate: calc((100cqw - var(--heru-from)) * (1 - var(--heru-arrival, 1)));
+    height: var(--model-height);
+    translate: calc(101cqw * (1 - var(--heru-arrival, 1)));
   }
 }
 

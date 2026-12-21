@@ -14,11 +14,13 @@
   const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
   // The 29.97 fps reel cuts from the first Blender shot at 1.5015 seconds.
   const frameDuration = 1001 / 30000;
+  const firstFrame = 15;
   const lastFrame = 310;
-  const framesPer100Pixels = 3;
+  const titleFramesPer100Pixels = 3;
+  const reelFramesPer100Pixels = 5;
   const titleIntervals = 24;
-  const titleTravel = titleIntervals * 100 / framesPer100Pixels;
-  const reelTravel = lastFrame * 100 / framesPer100Pixels;
+  const titleTravel = titleIntervals * 100 / titleFramesPer100Pixels;
+  const reelTravel = (lastFrame - firstFrame) * 100 / reelFramesPer100Pixels;
   const navExitProgress = 0.58;
   const openingCutFrame = 45;
   const posterFadeStart = 0.68;
@@ -28,7 +30,7 @@
   let frameRequest = 0;
   let startedLoading = false;
   let hasFrame = false;
-  let requestedFrame = 0;
+  let requestedFrame = null;
   let outroTravel = 1;
   let assemblyTravel = 1;
   let navHeight = 0;
@@ -37,10 +39,6 @@
   let restorationMask = null;
   let lastRestorationProgress = -1;
   let resolution;
-
-  function frameAtDistance(distance, endFrame) {
-    return Math.min(endFrame, Math.floor(distance * framesPer100Pixels / 100));
-  }
 
   function titleProgressAtFrame(frame) {
     if (frame === 0) return 0;
@@ -296,11 +294,11 @@
   function syncVideo(distance) {
     if (video.readyState < HTMLMediaElement.HAVE_METADATA || !Number.isFinite(video.duration) || video.seeking) return false;
 
-    const frame = frameAtDistance(distance, lastFrame);
+    const frame = Math.min(lastFrame, firstFrame + Math.floor(distance * reelFramesPer100Pixels / 100));
     if (frame !== requestedFrame) {
       requestedFrame = frame;
       // Seek inside the presentation interval so rounding cannot select the preceding frame.
-      video.currentTime = frame === 0 ? 0 : (frame + 0.5) * frameDuration;
+      video.currentTime = (frame + 0.5) * frameDuration;
       return false;
     }
     if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return false;
@@ -313,7 +311,7 @@
     frameRequest = 0;
     const bounds = cover.getBoundingClientRect();
     const scrolled = Math.max(0, -bounds.top);
-    const titleFrame = scrubbing ? frameAtDistance(scrolled, titleIntervals) : 0;
+    const titleFrame = scrubbing ? Math.min(titleIntervals, Math.floor(scrolled * titleFramesPer100Pixels / 100)) : 0;
     const titleProgress = titleProgressAtFrame(titleFrame);
     const navExit = clampProgress(titleProgress / navExitProgress);
     // Match the anchor's scroll padding with room for fractional scroll positions.
@@ -327,9 +325,9 @@
     const onScreen = openingBottom > navHeight + 2 && bounds.top < window.innerHeight;
     if (!startedLoading && onScreen) {
       startedLoading = true;
-      requestedFrame = 0;
+      requestedFrame = null;
       setVideoCrop(false);
-      // The cover already has frame zero. Let seeking request the rest as needed.
+      // The separate cover image already shows the opening pose while the reel loads.
       video.preload = "metadata";
       video.load();
     }
@@ -341,7 +339,7 @@
 
     renderTitle(titleProgress);
     const posterExit = clampProgress((titleProgress - posterFadeStart) / (1 - posterFadeStart));
-    const openingFrameReady = requestedFrame === 0 && !video.seeking;
+    const openingFrameReady = requestedFrame === firstFrame && !video.seeking;
     cover.style.setProperty("--poster-exit", hasFrame && (reelDistance > 0 || openingFrameReady) ? posterExit : 0);
     cover.style.setProperty("--outro-progress", outroProgress);
     renderRestoration(clampProgress((outroDistance - outroTravel) / assemblyTravel));
@@ -382,7 +380,7 @@
 
     if (scrubbing) {
       video.pause();
-      // The separate cover image can fade without the native poster hiding frame zero.
+      // The separate cover image can fade without the native poster hiding the decoded frame.
       video.removeAttribute("poster");
     } else {
       setPixelState(null);
