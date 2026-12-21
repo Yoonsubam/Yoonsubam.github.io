@@ -33,12 +33,12 @@
   --silhouette-mask: url("/media/duo-scroll/nefer/silhouette.webp");
 }
 .duo__character--inpu {
-  --art-ratio: 1712 / 1472;
+  --art-ratio: 1424 / 1472;
   --art-left: 54cqw;
   --art-right: 98.6cqw;
   --art-preferred: 78cqw;
-  --art-min-start: .2949;
-  --art-max-start: .9189;
+  --art-min-start: .2558;
+  --art-max-start: 1.0019;
   --art-entry-side: 1;
   --art-color: #594078;
   --art-shadow: #887698;

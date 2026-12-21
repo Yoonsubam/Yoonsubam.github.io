@@ -81,7 +81,7 @@
 
 .heru-showcase__cards {
   display: grid;
-  gap: clamp(8px, 1.25vw, 16px);
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -90,20 +90,23 @@
 .heru-showcase__cards img { background: #d8b69b; }
 .heru-showcase__cards li:last-child img { background: #424143; }
 
-.heru-showcase__details {
+.heru-showcase__links {
   display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  justify-content: space-between;
-  gap: 8px 22px;
-  padding-block: clamp(19px, 4vw, 54px);
-  border-top: 1px solid #7221164d;
+  gap: 8px;
 }
 
-.heru-showcase__details h4 {
-  margin: 0 0 5px;
-  font-size: clamp(21px, 2.5vw, 34px);
-  letter-spacing: -.05em;
+.heru-showcase__links .production-link {
+  background: var(--heru-sand);
+  white-space: nowrap;
+}
+.heru-showcase__links .production-link:hover {
+  background: color-mix(in srgb, var(--heru-sand), var(--heru-red) 8%);
+}
+
+@media (max-aspect-ratio: 5/4) {
+  .heru-showcase__production {
+    width: calc((min(100%, 620px) - 2 * var(--gutter)) * .92);
+  }
 }
 
 @media (min-width: 700px) and (min-aspect-ratio: 7/5) and (min-height: 560px) {
@@ -154,19 +157,21 @@
   .heru-showcase.is-staged .heru-showcase__stage { container-type: size; height: calc(100svh - var(--heru-bar)); }
   .heru-showcase.is-staged .heru-showcase__production {
     position: absolute;
-    top: 10.8%;
-    left: 47.8%;
-    width: min(32.35%, 57.67cqh);
+    top: 9.2%;
+    left: 52%;
+    width: min(27.5vw, (100cqh - 116px) * .68);
     padding: 0;
     margin: 0;
   }
-  .heru-showcase.is-staged .heru-showcase__cards { gap: 1.1cqh; }
+  .heru-showcase.is-staged .heru-showcase__cards { gap: clamp(6px, .7vh, 10px); }
   .heru-showcase.is-staged .heru-showcase__cards > li {
     opacity: var(--heru-card-arrival, 0);
     background: var(--heru-sand);
     transform: translateY(var(--heru-rise, 0));
   }
-  .heru-showcase.is-staged .heru-showcase__link {
+  .heru-showcase.is-staged .heru-showcase__cards > li:nth-child(2) { translate: 9vw; }
+  .heru-showcase.is-staged :is(.heru-showcase__cards > li:nth-child(3), .heru-showcase__links) { translate: 18vw; }
+  .heru-showcase.is-staged .heru-showcase__links {
     opacity: var(--heru-link, 0);
     pointer-events: var(--heru-link-events, none);
   }

@@ -6,7 +6,7 @@ import { makeAlphaCompositor, sampleAlphaBounds } from "./alpha-video.js";
   const visual = showcase.querySelector(".heru-showcase__visual");
   const scene = showcase.querySelector(".heru-showcase__scene");
   const cards = [...showcase.querySelectorAll(".heru-showcase__cards li")];
-  const link = showcase.querySelector(".heru-showcase__link");
+  const links = showcase.querySelector(".heru-showcase__links");
   const masthead = document.querySelector(".masthead");
   const lastStill = scene.querySelector(".heru-showcase__last img");
   const video = scene.querySelector("video");
@@ -164,8 +164,8 @@ import { makeAlphaCompositor, sampleAlphaBounds } from "./alpha-video.js";
         card.style.setProperty("--heru-rise", `${(1 - arrival) * 25}%`);
       }
       const showLink = progress >= cardsStart + 2.5 * cardDuration;
-      link.style.setProperty("--heru-link", ease(segment(progress, .88, .93)));
-      link.style.setProperty("--heru-link-events", showLink ? "auto" : "none");
+      links.style.setProperty("--heru-link", ease(segment(progress, .88, .93)));
+      links.style.setProperty("--heru-link-events", showLink ? "auto" : "none");
       return;
     }
 
@@ -256,15 +256,15 @@ import { makeAlphaCompositor, sampleAlphaBounds } from "./alpha-video.js";
     showcase.classList.toggle("is-animated", motion.matches);
     showcase.classList.toggle("is-staged", staged);
     scene.removeAttribute("style");
-    link.removeAttribute("style");
+    links.removeAttribute("style");
     for (const card of cards) card.removeAttribute("style");
     measure();
   }
 
-  link.addEventListener("focus", () => {
-    if (!staged || !link.matches(":focus-visible")) return;
-    const visible = link.getBoundingClientRect();
-    if (link.style.getPropertyValue("--heru-link") === "1" && visible.top >= barHeight && visible.bottom <= innerHeight) return;
+  links.addEventListener("focusin", (event) => {
+    if (!staged || !event.target.matches(":focus-visible")) return;
+    const visible = links.getBoundingClientRect();
+    if (links.style.getPropertyValue("--heru-link") === "1" && visible.top >= barHeight && visible.bottom <= innerHeight) return;
     const { bounds, travel } = getScroll();
     scrollBy({ top: bounds.top - barHeight + .95 * travel, behavior: "instant" });
   });

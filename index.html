@@ -11,13 +11,13 @@
     document.addEventListener("DOMContentLoaded", () => document.documentElement.classList.remove("heru-pending"), { once: true });
   </script>
   <link rel="stylesheet" href="/heru-opening.css?v=shared-stage">
-  <link rel="stylesheet" href="/heru-showcase.css?v=shared-stage">
-  <link rel="stylesheet" href="/duo-showcase.css">
+  <link rel="stylesheet" href="/heru-showcase.css?v=production-stairs">
+  <link rel="stylesheet" href="/duo-showcase.css?v=inpu9-v2">
   <link rel="preload" as="image" href="/media/modeling-reel/cover-blender-front.webp" fetchpriority="high">
   <script defer src="/modeling-reel.js?v=blender-front"></script>
   <script defer src="/rivet-turnaround.js?v=rivet-staircase"></script>
-  <script type="module" src="/heru-showcase.js?v=heru-source-2"></script>
-  <script type="module" src="/duo-showcase.js"></script>
+  <script type="module" src="/heru-showcase.js?v=production-stairs"></script>
+  <script type="module" src="/duo-showcase.js?v=inpu9-v2"></script>
   <script defer src="/home-interactions.js?v=shared-stage"></script>
 </head>
 <body id="top">
@@ -221,25 +221,21 @@
             <div class="heru-showcase__production">
               <ol class="heru-showcase__cards" role="list" aria-label="헤루 제작 이미지">
                 <li>
-                  <img src="/media/heru-scroll/modeling-800.webp" srcset="/media/heru-scroll/modeling-800.webp 800w, /media/heru-scroll/modeling-1600.webp 1600w" sizes="(min-width: 700px) and (min-aspect-ratio: 7/5) and (min-height: 560px) 33vw, min(90vw, 680px)" width="3192" height="1440" alt="모델링. 헤루의 옆면, 정면, 뒷면 전신과 얼굴 클로즈업" loading="lazy" decoding="async">
+                  <img src="/media/heru-scroll/modeling-800.webp" srcset="/media/heru-scroll/modeling-800.webp 800w, /media/heru-scroll/modeling-1600.webp 1600w" sizes="(prefers-reduced-motion: no-preference) and (min-width: 700px) and (min-aspect-ratio: 7/5) and (min-height: 560px) 27.5vw, min(90vw, 680px)" width="3192" height="1440" alt="모델링. 헤루의 옆면, 정면, 뒷면 전신과 얼굴 클로즈업" loading="lazy" decoding="async">
                 </li>
                 <li>
-                  <img src="/media/heru-scroll/uv-texture-800.webp" srcset="/media/heru-scroll/uv-texture-800.webp 800w, /media/heru-scroll/uv-texture-1600.webp 1600w" sizes="(min-width: 700px) and (min-aspect-ratio: 7/5) and (min-height: 560px) 33vw, min(90vw, 680px)" width="3192" height="1440" alt="UV와 텍스처. 헤루의 얼굴, 의상, 머리카락과 장검의 UV 배치 및 색상 맵" loading="lazy" decoding="async">
+                  <img src="/media/heru-scroll/uv-texture-800.webp" srcset="/media/heru-scroll/uv-texture-800.webp 800w, /media/heru-scroll/uv-texture-1600.webp 1600w" sizes="(prefers-reduced-motion: no-preference) and (min-width: 700px) and (min-aspect-ratio: 7/5) and (min-height: 560px) 27.5vw, min(90vw, 680px)" width="3192" height="1440" alt="UV와 텍스처. 헤루의 얼굴, 의상, 머리카락과 장검의 UV 배치 및 색상 맵" loading="lazy" decoding="async">
                 </li>
                 <li>
-                  <img src="/media/heru-scroll/wireframe-800.webp" srcset="/media/heru-scroll/wireframe-800.webp 800w, /media/heru-scroll/wireframe-1600.webp 1600w" sizes="(min-width: 700px) and (min-aspect-ratio: 7/5) and (min-height: 560px) 33vw, min(90vw, 680px)" width="3192" height="1367" alt="와이어프레임. 헤루 전신의 폴리곤 구조를 보여주는 네 방향의 렌더" loading="lazy" decoding="async">
+                  <img src="/media/heru-scroll/wireframe-800.webp" srcset="/media/heru-scroll/wireframe-800.webp 800w, /media/heru-scroll/wireframe-1600.webp 1600w" sizes="(prefers-reduced-motion: no-preference) and (min-width: 700px) and (min-aspect-ratio: 7/5) and (min-height: 560px) 27.5vw, min(90vw, 680px)" width="3192" height="1367" alt="와이어프레임. 헤루 전신의 폴리곤 구조를 보여주는 네 방향의 렌더" loading="lazy" decoding="async">
                 </li>
               </ol>
-              <a class="production-link heru-showcase__link" href="/projects/#heru-start">제작 과정 <span aria-hidden="true">↗</span></a>
+              <div class="heru-showcase__links">
+                <a class="production-link" href="/projects/#heru-start">제작 과정 <span aria-hidden="true">↗</span></a>
+                <a class="production-link" href="/projects/#heru-in-game">인게임 <span aria-hidden="true">↗</span></a>
+              </div>
             </div>
           </div>
-        </div>
-        <div class="heru-showcase__details wrap">
-          <div>
-            <h4>검을 든 헤루</h4>
-            <p>호루스 왕가의 생존자. 빠른 전투에 맞춰 검과 천 장식이 실루엣을 만듭니다.</p>
-          </div>
-          <div class="action-row"><a href="/projects/#heru-in-game">인게임 <span aria-hidden="true">↗</span></a></div>
         </div>
       </article>
       <section class="duo-showcase" aria-labelledby="nefer-title inpu-title">
@@ -268,15 +264,15 @@
               <div class="duo__silhouette" aria-hidden="true"></div>
               <div class="duo__model" role="img" aria-label="방패를 든 인푸의 전신 모델">
                 <picture class="duo__first">
-                  <source media="(max-width: 699px)" srcset="/media/duo-scroll/inpu/first-small.webp">
-                  <img src="/media/duo-scroll/inpu/first.webp" width="1712" height="1472" alt="" loading="lazy" decoding="async">
+                  <source media="(max-width: 699px)" srcset="/media/duo-scroll/inpu/inpu9-v2/first-small.webp">
+                  <img src="/media/duo-scroll/inpu/inpu9-v2/first.webp" width="1424" height="1472" alt="" loading="lazy" decoding="async">
                 </picture>
                 <picture class="duo__last" aria-hidden="true">
-                  <source media="(max-width: 699px)" srcset="/media/duo-scroll/inpu/last-small.webp">
-                  <img src="/media/duo-scroll/inpu/last.webp" width="1712" height="1472" alt="" loading="lazy" decoding="async">
+                  <source media="(max-width: 699px)" srcset="/media/duo-scroll/inpu/inpu9-v2/last-small.webp">
+                  <img src="/media/duo-scroll/inpu/inpu9-v2/last.webp" width="1424" height="1472" alt="" loading="lazy" decoding="async">
                 </picture>
                 <canvas aria-hidden="true"></canvas>
-                <video muted playsinline preload="none" aria-hidden="true" data-source="/media/duo-scroll/inpu/"></video>
+                <video muted playsinline preload="none" aria-hidden="true" data-source="/media/duo-scroll/inpu/inpu9-v2/"></video>
               </div>
             </div>
             <img class="duo__sheet duo__sheet--nefer" src="/media/duo-scroll/nefer/modeling.webp" width="1440" height="650" alt="여러 방향에서 본 네페르의 모델링과 얼굴 확대" loading="lazy" decoding="async">
