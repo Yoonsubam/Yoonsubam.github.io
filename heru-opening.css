@@ -627,15 +627,13 @@ figcaption span { font-weight: 400; }
   list-style: none;
 }
 .rivet__material-image { overflow: clip; background: #4a4d52; }
+.rivet.is-animated .rivet__material-image {
+  --material-slide: clamp(40px, 15vw, 88px);
+  transform: translateX(calc((1 - var(--material-enter, 0)) * var(--material-slide)));
+  opacity: clamp(0, calc(var(--material-enter, 0) * 4), 1);
+}
 .rivet.is-animated .rivet__materials img { opacity: .48; }
-.rivet.is-animated .rivet__materials .is-active img {
-  opacity: 1;
-  animation: rivet-material-rise 240ms ease-out;
-}
-@keyframes rivet-material-rise {
-  from { transform: translateY(12px); }
-  to { transform: translateY(0); }
-}
+.rivet.is-animated .rivet__materials .is-active img { opacity: 1; }
 .production-link {
   display: inline-flex;
   align-items: center;
@@ -657,6 +655,7 @@ figcaption span { font-weight: 400; }
   --production-link-hover: #fff5e813;
   scroll-margin-block: 12px;
 }
+.rivet.is-animated .rivet__production { overflow: clip; }
 .rivet.is-animated:not(.is-staged) .rivet__production-inner {
   width: calc((min(100%, 620px) - 2 * var(--gutter)) * var(--material-scale));
 }
@@ -675,7 +674,6 @@ figcaption span { font-weight: 400; }
   height: var(--rivet-stage-height);
   pointer-events: none;
 }
-.rivet.is-staged .rivet__production:not(.has-active-material) { opacity: 0; }
 .rivet.is-staged .rivet__production-inner {
   width: min(27.5vw, (var(--rivet-stage-height) - 116px) * .68);
   margin-block-start: calc(var(--rivet-stage-height) * .092);
@@ -686,13 +684,19 @@ figcaption span { font-weight: 400; }
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(6px, .7vh, 10px);
 }
-.rivet.is-staged .rivet__materials > li:nth-child(2) { translate: 9vw; }
-.rivet.is-staged .rivet__materials > li:nth-child(3) { translate: 18vw; }
+.rivet.is-staged .rivet__materials > li { translate: var(--material-step, 0vw); }
+.rivet.is-staged .rivet__materials > li:nth-child(2) { --material-step: 9vw; }
+.rivet.is-staged .rivet__materials > li:nth-child(3) { --material-step: 18vw; }
+.rivet.is-staged .rivet__material-image {
+  /* The first stair starts at 52vw. Start each image just beyond the right edge. */
+  --material-slide: calc(48vw - var(--material-step, 0vw) + 8px);
+  opacity: 1;
+}
 .rivet.is-staged .rivet__production-link {
   translate: 18vw;
   opacity: 0;
 }
-.rivet.is-staged .rivet__production-inner:has(li:last-child.is-active) .rivet__production-link {
+.rivet.is-staged .rivet__production.has-settled-materials .rivet__production-link {
   opacity: 1;
   pointer-events: auto;
 }

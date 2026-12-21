@@ -28,13 +28,19 @@
   const expressionHold = .084;
   const expressionExit = .22;
   const secondTurnDuration = .43;
-  const materialDuration = .104;
+  const materialEntryDuration = .078;
+  const materialEntryGap = .018;
+  const materialHighlightDelay = .022;
+  const materialHighlightDuration = .05;
   // Scroll phases after the opening hold, in units of the responsive travel length.
   const turnEnd = arrivalEnd + turnDuration;
   const firstCallout = turnEnd + expressionGap;
   const exitStart = firstCallout + expressions.length * expressionPairDuration + expressionHold;
   const secondTurnStart = exitStart + expressionExit;
   const materialsStart = secondTurnStart + secondTurnDuration;
+  const materialEntryStep = materialEntryDuration + materialEntryGap;
+  const materialsSettled = materialsStart + (materials.length - 1) * materialEntryStep + materialEntryDuration;
+  const materialHighlightsStart = materialsSettled + materialHighlightDelay;
   const sources = [
     { path: video.dataset.largeSrc, codec: "avc1.640034", width: 3600, height: 2400 },
     { path: video.dataset.src, codec: "avc1.640033", width: 2400, height: 1600 },
@@ -255,30 +261,48 @@
     if (index === activeMaterial) return;
     materials[activeMaterial]?.classList.remove("is-active");
     materials[index]?.classList.add("is-active");
-    production.classList.toggle("has-active-material", index >= 0);
     activeMaterial = index;
   }
 
-  function materialAtPhase(phase) {
-    if (phase < materialsStart) return -1;
-    return Math.min(materials.length - 1, Math.floor((phase - materialsStart) / materialDuration));
+  function renderStagedMaterials(phase) {
+    let active = -1;
+    for (const [index, material] of materials.entries()) {
+      const start = materialsStart + index * materialEntryStep;
+      const progress = segment(phase, start, start + materialEntryDuration);
+      material.style.setProperty("--material-enter", ease(progress));
+      if (progress > 0) active = index;
+    }
+
+    if (phase >= materialHighlightsStart) {
+      active = Math.min(materials.length - 1, Math.floor((phase - materialHighlightsStart) / materialHighlightDuration));
+    }
+    setActiveMaterial(active);
+    production.classList.toggle("has-settled-materials", phase >= materialsSettled);
   }
 
-  function visibleMaterial() {
+  function renderFlowMaterials() {
     const bottom = window.innerHeight;
     const center = (barHeight + bottom) / 2;
+    const entryStart = bottom - (bottom - barHeight) * .04;
+    const bounds = materials.map((material) => material.getBoundingClientRect());
+    const entryDistance = Math.min(112, bounds[0].height * .8);
+    let active = -1;
     let nearest = -1;
     let nearestDistance = Infinity;
 
     for (const [index, material] of materials.entries()) {
-      const bounds = material.getBoundingClientRect();
-      if (bounds.bottom <= barHeight || bounds.top >= bottom) continue;
-      const distance = Math.abs((bounds.top + bounds.bottom) / 2 - center);
+      const { top, bottom: materialBottom } = bounds[index];
+      const progress = segment(entryStart - top, 0, entryDistance);
+      material.style.setProperty("--material-enter", ease(progress));
+      if (progress > 0) active = index;
+      if (!progress || materialBottom <= barHeight || top >= bottom) continue;
+      const distance = Math.abs((top + materialBottom) / 2 - center);
       if (distance >= nearestDistance) continue;
       nearest = index;
       nearestDistance = distance;
     }
-    return nearest;
+    const settled = bounds.at(-1).top <= entryStart - entryDistance;
+    setActiveMaterial(settled ? nearest : active);
   }
 
   function travelFor(height) {
@@ -292,12 +316,13 @@
     const travel = travelFor(bounds.height);
     const distance = barHeight - bounds.top;
     const phase = (distance - holdDistance) / travel;
-    setActiveMaterial(staged && bounds.bottom > barHeight ? materialAtPhase(phase) : visibleMaterial());
+    if (staged) renderStagedMaterials(phase);
+    else renderFlowMaterials();
     if (bounds.bottom <= barHeight || bounds.top >= window.innerHeight) return;
     if (!artworkRequested) {
-      // The opening poster starts outside the clipped scene, where native lazy loading
-      // can wait until after its entrance has already begun.
-      for (const image of scene.querySelectorAll("img")) image.loading = "eager";
+      // The poster and production images can start outside the clipped view,
+      // where native lazy loading may wait until their entrance has begun.
+      for (const image of rivet.querySelectorAll("img")) image.loading = "eager";
       artworkRequested = true;
     }
 
@@ -357,16 +382,18 @@
 
   function configureMotion() {
     staged = motion.matches && wideStage.matches;
-    travelScale = materialsStart + (staged ? materials.length * materialDuration + .13 : .09);
+    travelScale = staged ? materialHighlightsStart + materials.length * materialHighlightDuration : materialsStart + .09;
     rivet.style.setProperty("--rivet-travel-scale", travelScale);
     rivet.classList.toggle("is-animated", motion.matches);
     rivet.classList.toggle("is-staged", staged);
+    if (!staged) production.classList.remove("has-settled-materials");
     if (!motion.matches) {
       stopLoading();
       sourceIndex = -1;
       scene.removeAttribute("style");
       for (const expression of expressions) expression.style.removeProperty("--face-opacity");
       for (const callout of callouts) callout.removeAttribute("style");
+      for (const material of materials) material.style.removeProperty("--material-enter");
       setActiveMaterial(-1);
     }
     measure();
@@ -375,10 +402,10 @@
   productionLink.addEventListener("focus", () => {
     if (!staged || !productionLink.matches(":focus-visible")) return;
     const linkBounds = productionLink.getBoundingClientRect();
-    if (activeMaterial === materials.length - 1 && linkBounds.top >= barHeight && linkBounds.bottom <= window.innerHeight) return;
+    if (production.classList.contains("has-settled-materials") && linkBounds.top >= barHeight && linkBounds.bottom <= window.innerHeight) return;
     const bounds = sequence.getBoundingClientRect();
     const travel = travelFor(bounds.height);
-    const revealAt = holdDistance + (materialsStart + (materials.length - .5) * materialDuration) * travel;
+    const revealAt = holdDistance + (materialHighlightsStart + (materials.length - .5) * materialHighlightDuration) * travel;
     window.scrollBy({ top: bounds.top - barHeight + revealAt, behavior: "instant" });
   });
 
