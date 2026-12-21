@@ -785,16 +785,19 @@ figcaption span { font-weight: 400; }
   align-items: end;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 6px 20px;
-  margin-bottom: 20px;
+  gap: 6px 12px;
+  margin-bottom: clamp(34px, 3.6vw, 58px);
   padding-top: clamp(31px, 4vw, 62px);
   border-top: 1px solid #b5aa9e;
 }
+@media (max-width: 460px) {
+  .studio__works header { display: grid; grid-template-columns: minmax(0, 1fr) max-content; }
+  .studio__works h2 { font-size: 32px; }
+}
 .studio__gallery {
   --art-gap: clamp(16px, 2vw, 34px);
-  --art-width: clamp(310px, 43vw, 760px);
+  --art-height: min(46vw, clamp(245px, 25vw, 435px));
   overflow-x: auto;
-  overscroll-behavior-x: contain;
 }
 .studio__gallery:focus-visible { outline-offset: -3px; }
 .studio__gallery-track { display: flex; width: max-content; }
@@ -806,33 +809,12 @@ figcaption span { font-weight: 400; }
   padding: 0;
   list-style: none;
 }
-.studio__gallery-group li { flex: none; width: var(--art-width); }
-.studio__gallery-group img { object-fit: contain; }
+.studio__gallery-group li { flex: none; }
+.studio__gallery-group img { width: auto; height: var(--art-height); }
 .studio__gallery-group[inert] { display: none; }
-.studio__gallery.is-moving { overflow: clip; touch-action: pan-y pinch-zoom; }
+.studio__gallery.is-moving { overflow: clip; }
 .studio__gallery.is-moving .studio__gallery-group { padding-inline-end: var(--art-gap); }
 .studio__gallery.is-moving .studio__gallery-group[inert] { display: flex; }
-.studio__gallery-controls:not([hidden]) {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-block-start: 12px;
-}
-.studio__gallery-controls button {
-  min-width: 44px;
-  min-height: 44px;
-  padding-inline: 12px;
-  border: 1px solid #b5aa9e;
-  border-radius: 4px;
-  color: inherit;
-  background: transparent;
-  font-size: 14px;
-  cursor: pointer;
-}
-.studio__gallery-controls button:hover { background: var(--cream); border-color: currentColor; }
-@media (max-width: 760px) {
-  .studio__gallery { --art-width: 82vw; }
-}
 .action-row > .artstation-link {
   padding-inline: 13px;
   color: #fff;
