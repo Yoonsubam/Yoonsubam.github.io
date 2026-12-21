@@ -11,7 +11,6 @@
   let cycleWidth;
   let centers;
   let inView = false;
-  let hovered = false;
   let focused = false;
   let paused = false;
   let touchStart;
@@ -19,16 +18,13 @@
 
   function updatePlayback() {
     if (!animation) return;
-    if (paused || hovered || focused || !inView) animation.pause();
+    if (paused || focused || !inView) animation.pause();
     else animation.play();
   }
 
   function togglePause() {
     paused = !paused;
-    if (!paused) {
-      hovered = false;
-      focused = false;
-    }
+    if (!paused) focused = false;
     updatePlayback();
   }
 
@@ -113,16 +109,6 @@
   });
   gallery.addEventListener("blur", () => {
     focused = false;
-    updatePlayback();
-  });
-  gallery.addEventListener("pointerenter", (event) => {
-    if (event.pointerType !== "mouse") return;
-    hovered = true;
-    updatePlayback();
-  });
-  gallery.addEventListener("pointerleave", (event) => {
-    if (event.pointerType !== "mouse") return;
-    hovered = false;
     updatePlayback();
   });
   gallery.addEventListener("touchstart", (event) => {
