@@ -2,6 +2,7 @@
   --paper: #f1ede4;
   --ink: #211c18;
   --dark: #201b18;
+  --rivet-background: #5f6268;
   --cream: #f6ede1;
   --accent: #edbb83;
   --gutter: clamp(24px, 5.6vw, 96px);
@@ -18,8 +19,9 @@
   scroll-padding-top: calc(var(--bar) + 16px);
 }
 .portfolio-home { scroll-padding-top: var(--bar); }
-.portfolio-home > body { display: grid; grid-template-columns: minmax(0, 1fr); }
-.portfolio-home > body > :is(main, .masthead--opening) { grid-area: 1 / 1; }
+.portfolio-home main { background: var(--rivet-background); }
+/* Fragment scroll offsets can round down, leaving the cover edge just on screen. */
+.portfolio-home #rivet-start { scroll-margin-block-start: -1px; }
 .portfolio-home :is(#nefer-start, #inpu-start) { scroll-margin-block-start: 16px; }
 /* Bring the section heading area into view while preserving its layout. */
 .portfolio-home .chapter { scroll-margin-block-start: calc(16px - var(--chapter-padding)); }
@@ -108,36 +110,19 @@ figcaption span { font-weight: 400; }
 }
 .masthead__nav a:hover, .masthead__identity:hover strong { text-decoration: underline; text-underline-offset: 5px; }
 
-.masthead--opening {
-  /* With a static cover, the menu starts below the artwork and sticks over the reel. */
-  align-self: start;
-  margin-block-start: 100vh;
-  margin-block-start: 100dvh;
+.works-masthead { position: sticky; top: 0; z-index: 5; pointer-events: none; }
+.masthead--works { position: static; pointer-events: auto; }
+.masthead--works[inert] { visibility: hidden; }
+/* Keep focus scrolling from moving sticky links below their own scroll padding. */
+.masthead--works a { scroll-margin-block-start: calc(-1 * var(--bar)); }
+@supports (container-type: scroll-state) {
+  .works-masthead { container: works-masthead / scroll-state; }
+  .masthead--works { visibility: hidden; }
+
+  @container works-masthead scroll-state(stuck: top) {
+    .masthead--works { visibility: visible; }
+  }
 }
-.masthead--opening[data-opening-nav] {
-  position: fixed;
-  inset-inline: 0;
-  margin-block-start: 0;
-}
-.masthead--opening[data-opening-nav="reel"] {
-  color: #fff;
-  background: transparent;
-  border-block-end: 0;
-}
-.masthead--opening[data-opening-nav="reel"]::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: linear-gradient(#0757fab9, #0757fa91 74%);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  mask-image: linear-gradient(#000 74%, transparent);
-}
-.masthead--opening[data-opening-nav="reel"] .masthead__identity span { color: inherit; }
-.heru-pending .masthead--opening:not([data-opening-nav]),
-.masthead--opening[data-opening-nav="hidden"] { visibility: hidden; }
 
 @font-face {
   font-family: "Pixelify Sans";
@@ -455,7 +440,7 @@ figcaption span { font-weight: 400; }
   --rivet-bar: var(--bar);
   --rivet-travel: clamp(1500px, 218svh, 2350px);
   --rivet-stage-height: calc(100svh - var(--rivet-bar));
-  background: #5f6268;
+  background: var(--rivet-background);
   color: #fff5e8;
 }
 .rivet__lead {
@@ -967,7 +952,6 @@ figcaption span { font-weight: 400; }
   .masthead__identity { min-height: 30px; }
   .masthead__nav { justify-content: space-between; gap: 6px; border-top: 1px solid #cfc5b7; }
   .masthead__nav a { min-height: 32px; font-size: 13px; }
-  .masthead--opening[data-opening-nav="reel"] .masthead__nav { border-color: #f6ede160; }
   .cover { --cover-focus: 33.5% 50%; }
   .cover__reel { background: linear-gradient(#41413f 65%, #171513); }
   .cover__reel > video:not(.is-past-opening-shot), .cover__reel-poster {

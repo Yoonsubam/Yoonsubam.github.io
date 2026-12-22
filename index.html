@@ -10,7 +10,7 @@
     document.documentElement.classList.add("heru-pending");
     document.addEventListener("DOMContentLoaded", () => document.documentElement.classList.remove("heru-pending"), { once: true });
   </script>
-  <link rel="stylesheet" href="/heru-opening.css?v=works-drag">
+  <link rel="stylesheet" href="/heru-opening.css?v=rivet-masthead">
   <link rel="stylesheet" href="/heru-showcase.css?v=production-stairs">
   <link rel="stylesheet" href="/duo-showcase.css?v=nefer-rest">
   <link rel="preload" as="image" href="/media/website-cover/rivet-brush.webp">
@@ -18,26 +18,15 @@
     imagesrcset="/media/website-cover/rivet7-lossless-720.webp 720w, /media/website-cover/rivet7-lossless-1280.webp 1280w, /media/website-cover/rivet7-lossless-1600.webp 1600w, /media/website-cover/rivet7-lossless-2048.webp 2048w, /media/website-cover/rivet7-lossless-2744.webp 2744w"
     imagesizes="(max-aspect-ratio: 4/5) min(152vw, 104dvh), min(104vw, 186dvh)">
   <link rel="preload" as="font" href="/media/website-cover/pixelify-sans-700.woff2" type="font/woff2" crossorigin>
-  <script defer src="/modeling-reel.js?v=rivet-cover"></script>
+  <script defer src="/modeling-reel.js?v=rivet-masthead"></script>
   <script defer src="/rivet-turnaround.js?v=rivet-material-slide"></script>
   <script type="module" src="/heru-showcase.js?v=production-stairs"></script>
   <script type="module" src="/duo-showcase.js?v=nefer-rest"></script>
-  <script defer src="/home-interactions.js?v=shared-stage"></script>
+  <script defer src="/home-interactions.js?v=rivet-masthead"></script>
   <script defer src="/works-gallery.js?v=drag"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#rivet-start">작품으로 바로가기</a>
-  <header class="masthead masthead--opening">
-    <a class="masthead__identity" href="#top">
-      <strong>양윤수</strong><span lang="en">3D Character Modeler</span>
-    </a>
-    <nav class="masthead__nav" aria-label="작품 바로가기">
-      <a href="#rivet-start">Rivet</a>
-      <a href="#project-dog">Project D.O.G</a>
-      <a href="#heru-start">Heru</a>
-      <a href="#about-me">About Me</a>
-    </nav>
-  </header>
   <main id="content">
     <section class="cover" aria-labelledby="cover-title" aria-describedby="cover-subtitle">
       <div class="cover__stage">
@@ -91,6 +80,19 @@
       </div>
     </section>
 
+    <div class="works-masthead">
+      <header class="masthead masthead--works" role="banner">
+        <a class="masthead__identity" href="#top">
+          <strong>양윤수</strong><span lang="en">3D Character Modeler</span>
+        </a>
+        <nav class="masthead__nav" aria-label="작품 바로가기">
+          <a href="#rivet-start">Rivet</a>
+          <a href="#project-dog">Project D.O.G</a>
+          <a href="#heru-start">Heru</a>
+          <a href="#about-me">About Me</a>
+        </nav>
+      </header>
+    </div>
     <section class="rivet" id="rivet-start" aria-labelledby="rivet-title" tabindex="-1">
       <header class="rivet__lead wrap">
         <div>

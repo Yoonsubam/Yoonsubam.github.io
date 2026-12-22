@@ -1,4 +1,16 @@
 (() => {
+  const masthead = document.querySelector(".masthead--works");
+  // Keep the same boundary in browsers without CSS sticky-state queries.
+  if (getComputedStyle(masthead.parentElement).containerType !== "scroll-state") {
+    const cover = document.querySelector(".cover");
+    const syncMasthead = () => masthead.toggleAttribute("inert", cover.getBoundingClientRect().bottom >= 0);
+    window.addEventListener("scroll", syncMasthead, { passive: true });
+    window.addEventListener("resize", syncMasthead);
+    window.addEventListener("pageshow", syncMasthead);
+    if ("ResizeObserver" in window) new ResizeObserver(syncMasthead).observe(cover);
+    syncMasthead();
+  }
+
   const button = document.querySelector(".email-copy");
   const address = button.querySelector(".email-copy__address");
   const status = document.querySelector(".email-copy__status");

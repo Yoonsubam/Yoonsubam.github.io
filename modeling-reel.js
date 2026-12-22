@@ -5,7 +5,6 @@
   const outroWordmark = cover.querySelector(".cover-outro__wordmark");
   const outroGlyphs = [...outroWordmark.querySelectorAll(".cover-outro__letters > span:not(.cover__glyph-space)")];
   const outroPixels = outroWordmark.querySelector("canvas");
-  const masthead = document.querySelector(".masthead--opening");
   const video = cover.querySelector("video");
   const videoPoster = video.getAttribute("poster");
   const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
@@ -26,7 +25,6 @@
   let requestedFrame = null;
   let outroTravel = 1;
   let assemblyTravel = 1;
-  let navHeight = 0;
   let restorationMask = null;
   let lastRestorationProgress = -1;
   let resolution;
@@ -198,13 +196,7 @@
     const bounds = cover.getBoundingClientRect();
     const scrolled = Math.max(0, -bounds.top);
     const progress = clampProgress(scrolled / titleTravel);
-    // Match the anchor's scroll padding with room for fractional scroll positions.
-    const pastOpening = bounds.bottom <= navHeight + 2;
-    const navState = progress < 1 ? "hidden" : pastOpening ? "site" : "reel";
-    masthead.dataset.openingNav = navState;
-    masthead.inert = navState === "hidden";
-
-    const onScreen = !pastOpening && bounds.top < window.innerHeight;
+    const onScreen = bounds.bottom > 0 && bounds.top < window.innerHeight;
     if (!startedLoading && onScreen) {
       startedLoading = true;
       requestedFrame = null;
@@ -243,7 +235,6 @@
       outroTravel = baseTravel * 0.23;
       assemblyTravel = baseTravel * 0.34;
     }
-    navHeight = masthead.offsetHeight;
     scheduleRender();
   }
 
@@ -266,8 +257,6 @@
       // The separate reel poster lets the decoded frame take over after seeking.
       video.removeAttribute("poster");
     } else {
-      delete masthead.dataset.openingNav;
-      masthead.inert = false;
       cover.removeAttribute("data-artwork-visible");
       renderRestoration(0);
       video.setAttribute("poster", videoPoster);
@@ -292,7 +281,6 @@
   if ("ResizeObserver" in window) {
     const observer = new ResizeObserver(measure);
     observer.observe(stage);
-    observer.observe(masthead);
   }
   for (const event of ["loadedmetadata", "loadeddata", "seeked", "canplay"]) {
     video.addEventListener(event, scheduleRender);
