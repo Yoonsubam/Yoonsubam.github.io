@@ -819,7 +819,8 @@ figcaption span { font-weight: 400; }
 .studio__gallery-group li { flex: none; }
 .studio__gallery-group img { width: auto; height: var(--art-height); }
 .studio__gallery-group[inert] { display: none; }
-.studio__gallery.is-moving .studio__gallery-row { overflow: clip; }
+.studio__gallery.is-moving .studio__gallery-row { overflow: clip; cursor: grab; user-select: none; }
+.studio__gallery.is-moving .studio__gallery-row.is-dragging { cursor: grabbing; }
 .studio__gallery.is-moving .studio__gallery-track { margin-inline: 0; padding-inline-start: 0; }
 .studio__gallery.is-moving .studio__gallery-group { padding-inline-end: var(--art-gap); }
 .studio__gallery.is-moving .studio__gallery-group[inert] { display: flex; }

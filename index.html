@@ -10,7 +10,7 @@
     document.documentElement.classList.add("heru-pending");
     document.addEventListener("DOMContentLoaded", () => document.documentElement.classList.remove("heru-pending"), { once: true });
   </script>
-  <link rel="stylesheet" href="/heru-opening.css?v=works-two-rows">
+  <link rel="stylesheet" href="/heru-opening.css?v=works-drag">
   <link rel="stylesheet" href="/heru-showcase.css?v=production-stairs">
   <link rel="stylesheet" href="/duo-showcase.css?v=inpu9-v2">
   <link rel="preload" as="image" href="/media/website-cover/rivet-brush.webp">
@@ -23,7 +23,7 @@
   <script type="module" src="/heru-showcase.js?v=production-stairs"></script>
   <script type="module" src="/duo-showcase.js?v=inpu9-v2"></script>
   <script defer src="/home-interactions.js?v=shared-stage"></script>
-  <script defer src="/works-gallery.js?v=opposite-directions"></script>
+  <script defer src="/works-gallery.js?v=drag"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#rivet-start">작품으로 바로가기</a>
@@ -321,7 +321,7 @@
             </a>
           </div>
         </header>
-        <p id="works-gallery-instructions" hidden>갤러리를 클릭하거나 Space 또는 Enter를 누르면 자동 이동을 멈추거나 다시 시작할 수 있습니다. 좌우 방향키나 가로로 밀어서 작품을 이동할 수 있습니다.</p>
+        <p id="works-gallery-instructions" hidden>마우스를 누르는 동안 자동 이동이 멈추고, 좌우로 끌면 작품을 이동할 수 있습니다. 터치로는 가로로 밀어서, 키보드로는 좌우 방향키로 작품을 이동할 수 있습니다. Space 또는 Enter로 자동 이동을 멈추거나 다시 시작할 수 있습니다.</p>
         <div class="studio__gallery" id="works-gallery" role="region" aria-labelledby="works-title">
           <div class="studio__gallery-row" role="group" aria-label="위쪽 작품" tabindex="0">
             <div class="studio__gallery-track">

@@ -19,11 +19,12 @@
   let inView = false;
   let focused = false;
   let paused = false;
+  let drag;
 
   function updatePlayback() {
     for (const { animation } of rows) {
       if (!animation) continue;
-      if (paused || focused || !inView) animation.pause();
+      if (paused || focused || drag || !inView) animation.pause();
       else animation.play();
     }
   }
@@ -31,6 +32,21 @@
   function togglePause() {
     paused = !paused;
     if (!paused) focused = false;
+    updatePlayback();
+  }
+
+  function moveDrag(event) {
+    const distance = event.clientX - drag.x;
+    if (distance) seek(drag.row, position(drag.row) - distance);
+    drag.x = event.clientX;
+  }
+
+  function endDrag(event) {
+    if (!drag || (event && event.pointerId !== drag.id)) return;
+    const { row, id } = drag;
+    drag = undefined;
+    row.viewport.classList.remove("is-dragging");
+    if (row.viewport.hasPointerCapture(id)) row.viewport.releasePointerCapture(id);
     updatePlayback();
   }
 
@@ -78,6 +94,7 @@
         row.viewport.removeAttribute("aria-describedby");
         row.viewport.scrollLeft = offsets[index];
       });
+      endDrag();
       return;
     }
 
@@ -100,8 +117,6 @@
 
   function step(row, direction) {
     if (!row.animation) return;
-    paused = true;
-    updatePlayback();
     const halfViewport = row.viewport.clientWidth / 2;
     const center = wrap(position(row) + halfViewport, row.cycleWidth);
     const centerDistance = (imageCenter) => {
@@ -115,8 +130,8 @@
     seek(row, target);
   }
 
-  gallery.addEventListener("focusin", () => {
-    focused = true;
+  gallery.addEventListener("focusin", (event) => {
+    focused = event.target.matches(":focus-visible");
     updatePlayback();
   });
   gallery.addEventListener("focusout", (event) => {
@@ -124,14 +139,44 @@
     focused = false;
     updatePlayback();
   });
+  window.addEventListener("blur", () => endDrag());
 
   for (const row of rows) {
     const { viewport } = row;
     let touchStart;
-    let swiped = false;
-    viewport.addEventListener("click", (event) => {
-      if (!row.animation || (event.pointerType === "touch" && swiped)) return;
-      togglePause();
+    viewport.addEventListener("pointerdown", (event) => {
+      if (!row.animation) return;
+      if (event.pointerType === "touch") {
+        focused = false;
+        updatePlayback();
+        return;
+      }
+      if (event.pointerType !== "mouse" || event.button !== 0 || drag) return;
+      event.preventDefault();
+      focused = false;
+      viewport.setPointerCapture(event.pointerId);
+      drag = { row, id: event.pointerId, x: event.clientX };
+      viewport.classList.add("is-dragging");
+      for (const { animation } of rows) {
+        const time = animation.currentTime;
+        animation.pause();
+        animation.currentTime = time;
+      }
+    });
+    viewport.addEventListener("pointermove", (event) => {
+      if (drag?.id !== event.pointerId) return;
+      if (event.buttons & 1) moveDrag(event);
+      else endDrag(event);
+    });
+    viewport.addEventListener("pointerup", (event) => {
+      if (drag?.id !== event.pointerId || event.button !== 0) return;
+      moveDrag(event);
+      endDrag(event);
+    });
+    viewport.addEventListener("pointercancel", endDrag);
+    viewport.addEventListener("lostpointercapture", endDrag);
+    viewport.addEventListener("dragstart", (event) => {
+      if (row.animation) event.preventDefault();
     });
     viewport.addEventListener("keydown", (event) => {
       if (!row.animation || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -140,12 +185,13 @@
         if (!event.repeat) togglePause();
       } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
         event.preventDefault();
+        paused = true;
+        updatePlayback();
         step(row, event.key === "ArrowRight" ? 1 : -1);
       }
     });
     viewport.addEventListener("touchstart", (event) => {
-      swiped = event.touches.length !== 1;
-      touchStart = swiped ? undefined : event.touches[0];
+      touchStart = event.touches.length === 1 ? event.touches[0] : undefined;
     }, { passive: true });
     viewport.addEventListener("touchcancel", () => { touchStart = undefined; }, { passive: true });
     viewport.addEventListener("touchend", (event) => {
@@ -154,10 +200,7 @@
       const deltaX = end.clientX - touchStart.clientX;
       const deltaY = end.clientY - touchStart.clientY;
       touchStart = undefined;
-      if (Math.abs(deltaX) > Math.max(35, Math.abs(deltaY))) {
-        swiped = true;
-        step(row, deltaX < 0 ? 1 : -1);
-      }
+      if (Math.abs(deltaX) > Math.max(35, Math.abs(deltaY))) step(row, deltaX < 0 ? 1 : -1);
     }, { passive: true });
   }
 
