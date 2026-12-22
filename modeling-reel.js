@@ -2,7 +2,6 @@
   const cover = document.querySelector(".cover");
   const stage = cover.querySelector(".cover__stage");
   const visual = cover.querySelector(".cover__visual");
-  const artwork = cover.querySelector(".cover__artwork");
   const outroWordmark = cover.querySelector(".cover-outro__wordmark");
   const outroGlyphs = [...outroWordmark.querySelectorAll(".cover-outro__letters > span:not(.cover__glyph-space)")];
   const outroPixels = outroWordmark.querySelector("canvas");
@@ -17,7 +16,6 @@
   const reelFramesPer100Pixels = 5;
   const titleTravel = 800;
   const reelTravel = (lastFrame - firstFrame) * 100 / reelFramesPer100Pixels;
-  const navExitDistance = 500;
   const openingCutFrame = 45;
   const clampProgress = (value) => Math.max(0, Math.min(1, value));
 
@@ -195,18 +193,18 @@
 
   function render() {
     frameRequest = 0;
-    const bounds = cover.getBoundingClientRect();
-    const scrolled = Math.max(0, -bounds.top);
-    const navExit = scrubbing ? clampProgress(scrolled / navExitDistance) : 0;
-    // Match the anchor's scroll padding with room for fractional scroll positions.
-    const openingBottom = scrubbing ? bounds.bottom : artwork.getBoundingClientRect().bottom;
-    const navState = openingBottom <= navHeight + 2 ? "site" : navExit === 1 ? "hidden" : "intro";
-    masthead.dataset.openingNav = navState;
-    masthead.inert = navState === "hidden";
-    masthead.style.setProperty("--nav-exit", navExit);
     if (!scrubbing) return;
 
-    const onScreen = openingBottom > navHeight + 2 && bounds.top < window.innerHeight;
+    const bounds = cover.getBoundingClientRect();
+    const scrolled = Math.max(0, -bounds.top);
+    const progress = clampProgress(scrolled / titleTravel);
+    // Match the anchor's scroll padding with room for fractional scroll positions.
+    const pastOpening = bounds.bottom <= navHeight + 2;
+    const navState = progress < 1 ? "hidden" : pastOpening ? "site" : "reel";
+    masthead.dataset.openingNav = navState;
+    masthead.inert = navState === "hidden";
+
+    const onScreen = !pastOpening && bounds.top < window.innerHeight;
     if (!startedLoading && onScreen) {
       startedLoading = true;
       requestedFrame = null;
@@ -221,7 +219,6 @@
     const outroDistance = atLastFrame ? reelDistance - reelTravel : 0;
     const outroProgress = clampProgress(outroDistance / outroTravel);
 
-    const progress = clampProgress(scrolled / titleTravel);
     cover.style.setProperty("--cover-progress", progress * progress * (3 - 2 * progress));
 
     // On a reverse seek into the cover, show the matching Blender still until frame 15 is ready.
@@ -268,6 +265,8 @@
       // The separate reel poster lets the decoded frame take over after seeking.
       video.removeAttribute("poster");
     } else {
+      delete masthead.dataset.openingNav;
+      masthead.inert = false;
       renderRestoration(0);
       video.setAttribute("poster", videoPoster);
       setVideoCrop(false);
