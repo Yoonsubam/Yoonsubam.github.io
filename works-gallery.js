@@ -2,24 +2,25 @@
   const gallery = document.querySelector("#works-gallery");
   if (!gallery || !gallery.animate || !window.IntersectionObserver || !window.ResizeObserver) return;
 
-  const track = gallery.firstElementChild;
-  const originals = track.firstElementChild;
-  const images = [...originals.querySelectorAll("img")];
+  const rows = [...gallery.children].map((viewport) => {
+    const track = viewport.firstElementChild;
+    const originals = track.firstElementChild;
+    return { viewport, track, originals, images: [...originals.querySelectorAll("img")] };
+  });
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const pixelsPerSecond = 48;
-  let animation;
-  let cycleWidth;
-  let centers;
+  const wrap = (offset, width) => ((offset % width) + width) % width;
+  const position = (row) => wrap(row.animation.currentTime * pixelsPerSecond / 1000, row.cycleWidth);
   let inView = false;
   let focused = false;
   let paused = false;
-  let touchStart;
-  let swiped = false;
 
   function updatePlayback() {
-    if (!animation) return;
-    if (paused || focused || !inView) animation.pause();
-    else animation.play();
+    for (const { animation } of rows) {
+      if (!animation) continue;
+      if (paused || focused || !inView) animation.pause();
+      else animation.play();
+    }
   }
 
   function togglePause() {
@@ -28,121 +29,140 @@
     updatePlayback();
   }
 
-  function measureCycle() {
+  function measure(row) {
+    const { viewport, track, originals, images } = row;
     const group = originals.getBoundingClientRect();
-    cycleWidth = group.width;
-    centers = images.map((image) => {
+    row.cycleWidth = group.width;
+    row.centers = images.map((image) => {
       const box = image.getBoundingClientRect();
       return box.left - group.left + box.width / 2;
     });
+
+    // At the end of a cycle, one group has passed entirely out of view.
+    const groupCount = 1 + Math.ceil(viewport.clientWidth / row.cycleWidth);
+    while (track.children.length > groupCount) track.lastElementChild.remove();
+    while (track.children.length < groupCount) {
+      const copy = originals.cloneNode(true);
+      copy.inert = true;
+      copy.setAttribute("aria-hidden", "true");
+      track.append(copy);
+    }
   }
 
+  const keyframes = (row) => [{ transform: "translateX(0)" }, { transform: `translateX(${-row.cycleWidth}px)` }];
+  const duration = (row) => 1000 * row.cycleWidth / pixelsPerSecond;
+
   function resize() {
-    if (!animation) return;
-    const progress = animation.currentTime / animation.effect.getTiming().duration;
-    measureCycle();
-    const duration = 1000 * cycleWidth / pixelsPerSecond;
-    animation.effect.updateTiming({ duration });
-    animation.currentTime = progress * duration;
+    for (const row of rows) {
+      if (!row.animation) continue;
+      const progress = position(row) / row.cycleWidth;
+      measure(row);
+      row.animation.effect.setKeyframes(keyframes(row));
+      row.animation.effect.updateTiming({ duration: duration(row) });
+      row.animation.currentTime = progress * duration(row);
+    }
   }
 
   function updateMode() {
     if (reducedMotion.matches) {
-      const offset = animation ? animation.currentTime * pixelsPerSecond / 1000 % cycleWidth : gallery.scrollLeft;
-      animation?.cancel();
-      animation = undefined;
+      const offsets = rows.map((row) => row.animation ? position(row) : row.viewport.scrollLeft);
       gallery.classList.remove("is-moving");
-      gallery.removeAttribute("aria-describedby");
-      gallery.scrollLeft = offset;
+      rows.forEach((row, index) => {
+        row.animation?.cancel();
+        row.animation = undefined;
+        row.viewport.removeAttribute("aria-describedby");
+        row.viewport.scrollLeft = offsets[index];
+      });
       return;
     }
 
-    const offset = gallery.scrollLeft;
-    gallery.scrollLeft = 0;
+    const offsets = rows.map(({ viewport, track }) =>
+      viewport.scrollLeft || -parseFloat(getComputedStyle(track).paddingInlineStart));
+    rows.forEach(({ viewport }) => { viewport.scrollLeft = 0; });
     gallery.classList.add("is-moving");
-    gallery.setAttribute("aria-describedby", "works-gallery-instructions");
-    measureCycle();
-    animation = track.animate(
-      [{ transform: "translateX(0)" }, { transform: "translateX(-50%)" }],
-      { duration: 1000 * cycleWidth / pixelsPerSecond, iterations: Infinity }
-    );
-    animation.currentTime = offset * 1000 / pixelsPerSecond;
+    rows.forEach((row, index) => {
+      row.viewport.setAttribute("aria-describedby", "works-gallery-instructions");
+      measure(row);
+      row.animation = row.track.animate(keyframes(row), { duration: duration(row), iterations: Infinity });
+      row.animation.currentTime = wrap(offsets[index], row.cycleWidth) * 1000 / pixelsPerSecond;
+    });
     updatePlayback();
   }
 
-  function step(direction) {
-    if (!animation) return;
+  function step(row, direction) {
+    if (!row.animation) return;
     paused = true;
     updatePlayback();
-    const halfViewport = gallery.clientWidth / 2;
-    const viewportCenter = (animation.currentTime * pixelsPerSecond / 1000 + halfViewport) % cycleWidth;
-    const centerDistance = (index) => {
-      const distance = Math.abs(centers[index] - viewportCenter);
-      return Math.min(distance, cycleWidth - distance);
+    const halfViewport = row.viewport.clientWidth / 2;
+    const center = wrap(position(row) + halfViewport, row.cycleWidth);
+    const centerDistance = (imageCenter) => {
+      const distance = Math.abs(imageCenter - center);
+      return Math.min(distance, row.cycleWidth - distance);
     };
-    const current = centers.reduce((closest, _, index) =>
-      centerDistance(index) < centerDistance(closest) ? index : closest, 0);
-    const next = (current + direction + centers.length) % centers.length;
-    const target = centers[next] - halfViewport;
-    const wrappedTarget = ((target % cycleWidth) + cycleWidth) % cycleWidth;
-    animation.currentTime = wrappedTarget * 1000 / pixelsPerSecond;
+    const current = row.centers.reduce((closest, imageCenter, index) =>
+      centerDistance(imageCenter) < centerDistance(row.centers[closest]) ? index : closest, 0);
+    const next = wrap(current + direction, row.centers.length);
+    const target = row.centers[next] - halfViewport;
+    row.animation.currentTime = wrap(target, row.cycleWidth) * 1000 / pixelsPerSecond;
   }
 
-  gallery.addEventListener("click", (event) => {
-    if (!animation || (event.pointerType === "touch" && swiped)) return;
-    togglePause();
-  });
-  gallery.addEventListener("keydown", (event) => {
-    if (!animation || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (event.key === " " || event.key === "Enter") {
-      event.preventDefault();
-      if (!event.repeat) togglePause();
-      return;
-    }
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-    event.preventDefault();
-    step(event.key === "ArrowRight" ? 1 : -1);
-  });
-  gallery.addEventListener("focus", () => {
+  gallery.addEventListener("focusin", () => {
     focused = true;
     updatePlayback();
   });
-  gallery.addEventListener("blur", () => {
+  gallery.addEventListener("focusout", (event) => {
+    if (gallery.contains(event.relatedTarget)) return;
     focused = false;
     updatePlayback();
   });
-  gallery.addEventListener("touchstart", (event) => {
-    swiped = event.touches.length !== 1;
-    touchStart = swiped ? undefined : event.touches[0];
-  }, { passive: true });
-  gallery.addEventListener("touchcancel", () => { touchStart = undefined; }, { passive: true });
-  gallery.addEventListener("touchend", (event) => {
-    if (!touchStart) return;
-    const end = event.changedTouches[0];
-    const deltaX = end.clientX - touchStart.clientX;
-    const deltaY = end.clientY - touchStart.clientY;
-    touchStart = undefined;
-    if (Math.abs(deltaX) > Math.max(35, Math.abs(deltaY))) {
-      swiped = true;
-      step(deltaX < 0 ? 1 : -1);
-    }
-  }, { passive: true });
+
+  for (const row of rows) {
+    const { viewport } = row;
+    let touchStart;
+    let swiped = false;
+    viewport.addEventListener("click", (event) => {
+      if (!row.animation || (event.pointerType === "touch" && swiped)) return;
+      togglePause();
+    });
+    viewport.addEventListener("keydown", (event) => {
+      if (!row.animation || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key === " " || event.key === "Enter") {
+        event.preventDefault();
+        if (!event.repeat) togglePause();
+      } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        step(row, event.key === "ArrowRight" ? 1 : -1);
+      }
+    });
+    viewport.addEventListener("touchstart", (event) => {
+      swiped = event.touches.length !== 1;
+      touchStart = swiped ? undefined : event.touches[0];
+    }, { passive: true });
+    viewport.addEventListener("touchcancel", () => { touchStart = undefined; }, { passive: true });
+    viewport.addEventListener("touchend", (event) => {
+      if (!touchStart) return;
+      const end = event.changedTouches[0];
+      const deltaX = end.clientX - touchStart.clientX;
+      const deltaY = end.clientY - touchStart.clientY;
+      touchStart = undefined;
+      if (Math.abs(deltaX) > Math.max(35, Math.abs(deltaY))) {
+        swiped = true;
+        step(row, deltaX < 0 ? 1 : -1);
+      }
+    }, { passive: true });
+  }
 
   const prepare = new IntersectionObserver(async ([entry]) => {
     if (!entry.isIntersecting) return;
     prepare.disconnect();
     try {
-      await Promise.all(images.map((image) => {
+      await Promise.all(rows.flatMap(({ images }) => images.map((image) => {
         image.loading = "eager";
         return image.decode();
-      }));
+      })));
     } catch {
       return;
     }
-    const copy = originals.cloneNode(true);
-    copy.inert = true;
-    copy.setAttribute("aria-hidden", "true");
-    track.append(copy);
     new ResizeObserver(resize).observe(gallery);
     new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting;

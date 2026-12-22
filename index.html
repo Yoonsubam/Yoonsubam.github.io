@@ -10,7 +10,7 @@
     document.documentElement.classList.add("heru-pending");
     document.addEventListener("DOMContentLoaded", () => document.documentElement.classList.remove("heru-pending"), { once: true });
   </script>
-  <link rel="stylesheet" href="/heru-opening.css?v=rivet-cover-font">
+  <link rel="stylesheet" href="/heru-opening.css?v=works-two-rows">
   <link rel="stylesheet" href="/heru-showcase.css?v=production-stairs">
   <link rel="stylesheet" href="/duo-showcase.css?v=inpu9-v2">
   <link rel="preload" as="image" href="/media/website-cover/rivet-brush.webp">
@@ -23,7 +23,7 @@
   <script type="module" src="/heru-showcase.js?v=production-stairs"></script>
   <script type="module" src="/duo-showcase.js?v=inpu9-v2"></script>
   <script defer src="/home-interactions.js?v=shared-stage"></script>
-  <script defer src="/works-gallery.js?v=continuous"></script>
+  <script defer src="/works-gallery.js?v=two-rows"></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#rivet-start">작품으로 바로가기</a>
@@ -322,19 +322,27 @@
           </div>
         </header>
         <p id="works-gallery-instructions" hidden>갤러리를 클릭하거나 Space 또는 Enter를 누르면 자동 이동을 멈추거나 다시 시작할 수 있습니다. 좌우 방향키나 가로로 밀어서 작품을 이동할 수 있습니다.</p>
-        <div class="studio__gallery" id="works-gallery" role="region" aria-labelledby="works-title" tabindex="0">
-          <div class="studio__gallery-track">
-            <ul class="studio__gallery-group" role="list">
-              <li><img src="/media/artworks/art_1.webp" width="1600" height="900" alt="금발 엘프 캐릭터의 흉상 모델" loading="lazy" decoding="async"></li>
-              <li><img src="/media/artworks/art_2.webp" width="1920" height="1227" alt="뿔과 청록색 눈을 가진 크리처 조형" loading="lazy" decoding="async"></li>
-              <li><img src="/media/artworks/art_3.webp" width="1600" height="900" alt="캐릭터와 별 모양 그래픽이 들어간 PDA 타이틀 화면" loading="lazy" decoding="async"></li>
-              <li><img src="/media/artworks/art_4.webp" width="1920" height="1090" alt="노란 리본을 달고 파란 옷을 입은 캐릭터 모델" loading="lazy" decoding="async"></li>
-              <li><img src="/media/artworks/art_5.webp" width="1920" height="1143" alt="양팔을 펼친 은발 캐릭터 모델" loading="lazy" decoding="async"></li>
-              <li><img src="/media/artworks/art_6.webp" width="1600" height="900" alt="빛 아래 고개를 숙인 금발 캐릭터가 나오는 게임 타이틀 화면" loading="lazy" decoding="async"></li>
-              <li><img src="/media/artworks/art_7.jpg" width="1920" height="1152" alt="마모된 금속 헬멧의 3D 모델" loading="lazy" decoding="async"></li>
-              <li><img src="/media/artworks/art_8.webp" width="1600" height="903" alt="어두운 숲속의 캐릭터가 보이는 Tenera 게임 메뉴" loading="lazy" decoding="async"></li>
-              <li><img src="/media/artworks/art_9.webp" width="1920" height="1085" alt="모듈형 건물의 3D 모델" loading="lazy" decoding="async"></li>
-            </ul>
+        <div class="studio__gallery" id="works-gallery" role="region" aria-labelledby="works-title">
+          <div class="studio__gallery-row" role="group" aria-label="위쪽 작품" tabindex="0">
+            <div class="studio__gallery-track">
+              <ul class="studio__gallery-group" role="list">
+                <li><img src="/media/artworks/art_1.webp" width="1600" height="900" alt="금발 엘프 캐릭터의 흉상 모델" loading="lazy" decoding="async"></li>
+                <li><img src="/media/artworks/art_2.webp" width="1920" height="1227" alt="뿔과 청록색 눈을 가진 크리처 조형" loading="lazy" decoding="async"></li>
+                <li><img src="/media/artworks/art_3.webp" width="1600" height="900" alt="캐릭터와 별 모양 그래픽이 들어간 PDA 타이틀 화면" loading="lazy" decoding="async"></li>
+                <li><img src="/media/artworks/art_4.webp" width="1920" height="1090" alt="노란 리본을 달고 파란 옷을 입은 캐릭터 모델" loading="lazy" decoding="async"></li>
+                <li><img src="/media/artworks/art_5.webp" width="1920" height="1143" alt="양팔을 펼친 은발 캐릭터 모델" loading="lazy" decoding="async"></li>
+              </ul>
+            </div>
+          </div>
+          <div class="studio__gallery-row" role="group" aria-label="아래쪽 작품" tabindex="0">
+            <div class="studio__gallery-track">
+              <ul class="studio__gallery-group" role="list">
+                <li><img src="/media/artworks/art_6.webp" width="1600" height="900" alt="빛 아래 고개를 숙인 금발 캐릭터가 나오는 게임 타이틀 화면" loading="lazy" decoding="async"></li>
+                <li><img src="/media/artworks/art_7.jpg" width="1920" height="1152" alt="마모된 금속 헬멧의 3D 모델" loading="lazy" decoding="async"></li>
+                <li><img src="/media/artworks/art_8.webp" width="1600" height="903" alt="어두운 숲속의 캐릭터가 보이는 Tenera 게임 메뉴" loading="lazy" decoding="async"></li>
+                <li><img src="/media/artworks/art_9.webp" width="1920" height="1085" alt="모듈형 건물의 3D 모델" loading="lazy" decoding="async"></li>
+              </ul>
+            </div>
           </div>
         </div>
       </article>
