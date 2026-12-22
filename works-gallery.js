@@ -2,15 +2,20 @@
   const gallery = document.querySelector("#works-gallery");
   if (!gallery || !gallery.animate || !window.IntersectionObserver || !window.ResizeObserver) return;
 
-  const rows = [...gallery.children].map((viewport) => {
+  const rows = [...gallery.children].map((viewport, index) => {
     const track = viewport.firstElementChild;
     const originals = track.firstElementChild;
-    return { viewport, track, originals, images: [...originals.querySelectorAll("img")] };
+    return { viewport, track, originals, images: [...originals.querySelectorAll("img")], reversed: index === 1 };
   });
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const pixelsPerSecond = 48;
   const wrap = (offset, width) => ((offset % width) + width) % width;
-  const position = (row) => wrap(row.animation.currentTime * pixelsPerSecond / 1000, row.cycleWidth);
+  // Convert between elapsed cycle distance and the distance translated to the left.
+  const cycleOffset = (row, distance) => wrap(row.reversed ? -distance : distance, row.cycleWidth);
+  const position = (row) => cycleOffset(row, row.animation.currentTime * pixelsPerSecond / 1000);
+  const seek = (row, offset) => {
+    row.animation.currentTime = cycleOffset(row, offset) * 1000 / pixelsPerSecond;
+  };
   let inView = false;
   let focused = false;
   let paused = false;
@@ -59,7 +64,7 @@
       measure(row);
       row.animation.effect.setKeyframes(keyframes(row));
       row.animation.effect.updateTiming({ duration: duration(row) });
-      row.animation.currentTime = progress * duration(row);
+      seek(row, progress * row.cycleWidth);
     }
   }
 
@@ -83,8 +88,12 @@
     rows.forEach((row, index) => {
       row.viewport.setAttribute("aria-describedby", "works-gallery-instructions");
       measure(row);
-      row.animation = row.track.animate(keyframes(row), { duration: duration(row), iterations: Infinity });
-      row.animation.currentTime = wrap(offsets[index], row.cycleWidth) * 1000 / pixelsPerSecond;
+      row.animation = row.track.animate(keyframes(row), {
+        duration: duration(row),
+        direction: row.reversed ? "reverse" : "normal",
+        iterations: Infinity
+      });
+      seek(row, offsets[index]);
     });
     updatePlayback();
   }
@@ -103,7 +112,7 @@
       centerDistance(imageCenter) < centerDistance(row.centers[closest]) ? index : closest, 0);
     const next = wrap(current + direction, row.centers.length);
     const target = row.centers[next] - halfViewport;
-    row.animation.currentTime = wrap(target, row.cycleWidth) * 1000 / pixelsPerSecond;
+    seek(row, target);
   }
 
   gallery.addEventListener("focusin", () => {
