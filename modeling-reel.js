@@ -2,9 +2,7 @@
   const cover = document.querySelector(".cover");
   const stage = cover.querySelector(".cover__stage");
   const visual = cover.querySelector(".cover__visual");
-  const wordmark = cover.querySelector(".cover__wordmark");
-  const glyphs = [...wordmark.querySelectorAll(".cover__letters > span")];
-  const pixels = wordmark.querySelector(".cover__pixels");
+  const artwork = cover.querySelector(".cover__artwork");
   const outroWordmark = cover.querySelector(".cover-outro__wordmark");
   const outroGlyphs = [...outroWordmark.querySelectorAll(".cover-outro__letters > span:not(.cover__glyph-space)")];
   const outroPixels = outroWordmark.querySelector("canvas");
@@ -16,14 +14,11 @@
   const frameDuration = 1001 / 30000;
   const firstFrame = 15;
   const lastFrame = 310;
-  const titleFramesPer100Pixels = 3;
   const reelFramesPer100Pixels = 5;
-  const titleIntervals = 24;
-  const titleTravel = titleIntervals * 100 / titleFramesPer100Pixels;
+  const titleTravel = 800;
   const reelTravel = (lastFrame - firstFrame) * 100 / reelFramesPer100Pixels;
-  const navExitProgress = 0.58;
+  const navExitDistance = 500;
   const openingCutFrame = 45;
-  const posterFadeStart = 0.68;
   const clampProgress = (value) => Math.max(0, Math.min(1, value));
 
   let scrubbing = false;
@@ -34,21 +29,9 @@
   let outroTravel = 1;
   let assemblyTravel = 1;
   let navHeight = 0;
-  let pixelMask = null;
-  let lastTitleProgress = -1;
   let restorationMask = null;
   let lastRestorationProgress = -1;
   let resolution;
-
-  function titleProgressAtFrame(frame) {
-    if (frame === 0) return 0;
-    if (frame === titleIntervals) return 1;
-
-    // Put the first and penultimate frames at the start and tail of the visible tile motion.
-    const firstReleaseProgress = 0.08;
-    const finalFlightProgress = 0.90;
-    return firstReleaseProgress + (finalFlightProgress - firstReleaseProgress) * (frame - 1) / (titleIntervals - 2);
-  }
 
   function paintGlyph(context, glyph, bounds) {
     const rect = glyph.getBoundingClientRect();
@@ -125,103 +108,6 @@
     canvas.style.top = `${-headroom}px`;
     context.setTransform(scale, 0, 0, scale, gutter * scale, headroom * scale);
     return { context, source, scale, width, height, gutter, headroom, canvasWidth, canvasHeight };
-  }
-
-  function buildPixelMask() {
-    const bounds = wordmark.getBoundingClientRect();
-    const width = Math.ceil(bounds.width);
-    const height = Math.ceil(bounds.height);
-    const scale = Math.min(2, Math.ceil(window.devicePixelRatio || 1));
-    const size = Math.max(5, Math.round(width / 66));
-    const source = document.createElement("canvas");
-    source.width = width * scale;
-    source.height = height * scale;
-    const stencil = source.getContext("2d");
-    const context = pixels.getContext("2d");
-    if (!stencil || !context || !width || !height) return null;
-
-    stencil.scale(scale, scale);
-    for (const glyph of glyphs) paintGlyph(stencil, glyph, bounds);
-    const tiles = sampleTiles(stencil, width, height, size, scale).map(tile => {
-      const { x, y } = tile;
-      const column = x / size;
-      const row = y / size;
-      return {
-        ...tile,
-        delay: .04 + .25 * y / height + .08 * x / width + .24 * tileNoise(column, row, 1),
-        exitProgress: .66 + .27 * tileNoise(column, row, 2),
-        drift: size * (tileNoise(column, row, 3) - .5) * 4.5,
-        releaseRise: size * (8 + 12 * tileNoise(column, row, 4)),
-        square: size * (.66 + .28 * tileNoise(column, row, 5)),
-        overshoot: size * (2 + 2 * tileNoise(column, row, 6)),
-      };
-    });
-    const firstRelease = Math.min(...tiles.map(tile => tile.delay));
-    const mask = sizePixelCanvas(pixels, context, source, width, height, size, scale);
-    return { ...mask, tiles, firstRelease };
-  }
-
-  function setPixelState(state) {
-    if (wordmark.getAttribute("data-pixels") === state) return;
-    if (state === null) wordmark.removeAttribute("data-pixels");
-    else wordmark.dataset.pixels = state;
-    pixels.hidden = state !== "flying";
-  }
-
-  function renderTitle(progress) {
-    if (progress === lastTitleProgress) return;
-    lastTitleProgress = progress;
-    cover.style.setProperty("--title-progress", progress);
-    if (progress <= .04 || progress >= 1) {
-      setPixelState(progress >= 1 ? "gone" : null);
-      return;
-    }
-
-    pixelMask ??= buildPixelMask();
-    if (!pixelMask) return;
-    const { context, source, tiles, firstRelease, scale, width, height, gutter, headroom, canvasWidth, canvasHeight } = pixelMask;
-    if (progress <= firstRelease) {
-      setPixelState(null);
-      return;
-    }
-    context.clearRect(-gutter, -headroom, canvasWidth, canvasHeight);
-    context.drawImage(source, 0, 0, width, height);
-
-    // Release each piece from the same filled area that is cleared in the title.
-    const flying = [];
-    for (const tile of tiles) {
-      const flight = (progress - tile.delay) / (tile.exitProgress - tile.delay);
-      if (flight <= 0) continue;
-      context.clearRect(tile.x, tile.y, tile.width, tile.height);
-      if (flight < 1) flying.push({ tile, flight });
-    }
-
-    const viewportTop = -wordmark.getBoundingClientRect().top;
-    context.fillStyle = "#fff";
-    for (const { tile, flight } of flying) {
-      const travel = flight * (1.35 - .35 * flight);
-      const x = tile.x + tile.drift * travel;
-      // Keep the initial lift local to the glyph, then carry the tile beyond the viewport edge.
-      const exitRise = Math.max(0, tile.y - viewportTop + tile.overshoot);
-      const releaseRise = Math.min(tile.releaseRise, exitRise);
-      const y = tile.y - releaseRise * travel - (exitRise - releaseRise) * flight ** 2;
-      const shrink = tile.solid ? clampProgress((flight - .08) / .18) : 0;
-      const height = tile.height + (tile.square - tile.height) * shrink;
-      const inset = (tile.height - height) / 2;
-      // Fade across the full climb, then lose the last trace as the tile crosses the top edge.
-      const riseToEdge = Math.max(1, tile.y - viewportTop);
-      const climbFade = clampProgress((tile.y - y) / riseToEdge);
-      const edgeFade = clampProgress((viewportTop - y - inset) / height);
-      context.globalAlpha = (1 - .94 * climbFade) * (1 - edgeFade);
-      if (shrink > 0) {
-        context.fillRect(x + inset, y + inset, height, height);
-      } else {
-        context.drawImage(source, tile.x * scale, tile.y * scale, tile.width * scale, tile.height * scale,
-          x, y, tile.width, tile.height);
-      }
-    }
-    context.globalAlpha = 1;
-    setPixelState("flying");
   }
 
   function buildRestorationMask() {
@@ -311,11 +197,9 @@
     frameRequest = 0;
     const bounds = cover.getBoundingClientRect();
     const scrolled = Math.max(0, -bounds.top);
-    const titleFrame = scrubbing ? Math.min(titleIntervals, Math.floor(scrolled * titleFramesPer100Pixels / 100)) : 0;
-    const titleProgress = titleProgressAtFrame(titleFrame);
-    const navExit = clampProgress(titleProgress / navExitProgress);
+    const navExit = scrubbing ? clampProgress(scrolled / navExitDistance) : 0;
     // Match the anchor's scroll padding with room for fractional scroll positions.
-    const openingBottom = scrubbing ? bounds.bottom : visual.getBoundingClientRect().bottom;
+    const openingBottom = scrubbing ? bounds.bottom : artwork.getBoundingClientRect().bottom;
     const navState = openingBottom <= navHeight + 2 ? "site" : navExit === 1 ? "hidden" : "intro";
     masthead.dataset.openingNav = navState;
     masthead.inert = navState === "hidden";
@@ -327,7 +211,7 @@
       startedLoading = true;
       requestedFrame = null;
       setVideoCrop(false);
-      // The separate cover image already shows the opening pose while the reel loads.
+      // The Blender poster stays behind the artwork while the reel loads.
       video.preload = "metadata";
       video.load();
     }
@@ -337,10 +221,13 @@
     const outroDistance = atLastFrame ? reelDistance - reelTravel : 0;
     const outroProgress = clampProgress(outroDistance / outroTravel);
 
-    renderTitle(titleProgress);
-    const posterExit = clampProgress((titleProgress - posterFadeStart) / (1 - posterFadeStart));
+    const progress = clampProgress(scrolled / titleTravel);
+    cover.style.setProperty("--cover-progress", progress * progress * (3 - 2 * progress));
+
+    // On a reverse seek into the cover, show the matching Blender still until frame 15 is ready.
+    const inOpeningFrame = reelDistance < 100 / reelFramesPer100Pixels;
     const openingFrameReady = requestedFrame === firstFrame && !video.seeking;
-    cover.style.setProperty("--poster-exit", hasFrame && (reelDistance > 0 || openingFrameReady) ? posterExit : 0);
+    cover.classList.toggle("has-reel-frame", hasFrame && (!inOpeningFrame || openingFrameReady));
     cover.style.setProperty("--outro-progress", outroProgress);
     renderRestoration(clampProgress((outroDistance - outroTravel) / assemblyTravel));
   }
@@ -350,8 +237,6 @@
   }
 
   function measure() {
-    pixelMask = null;
-    lastTitleProgress = -1;
     restorationMask = null;
     lastRestorationProgress = -1;
     if (scrubbing) {
@@ -380,14 +265,14 @@
 
     if (scrubbing) {
       video.pause();
-      // The separate cover image can fade without the native poster hiding the decoded frame.
+      // The separate reel poster lets the decoded frame take over after seeking.
       video.removeAttribute("poster");
     } else {
-      setPixelState(null);
       renderRestoration(0);
       video.setAttribute("poster", videoPoster);
       setVideoCrop(false);
-      for (const property of ["--title-progress", "--poster-exit", "--outro-progress"]) {
+      cover.classList.remove("has-reel-frame");
+      for (const property of ["--cover-progress", "--outro-progress"]) {
         cover.style.removeProperty(property);
       }
       if (wasScrubbing && !video.error) {

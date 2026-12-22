@@ -10,11 +10,11 @@
     document.documentElement.classList.add("heru-pending");
     document.addEventListener("DOMContentLoaded", () => document.documentElement.classList.remove("heru-pending"), { once: true });
   </script>
-  <link rel="stylesheet" href="/heru-opening.css?v=rivet-material-slide">
+  <link rel="stylesheet" href="/heru-opening.css?v=title6">
   <link rel="stylesheet" href="/heru-showcase.css?v=production-stairs">
   <link rel="stylesheet" href="/duo-showcase.css?v=inpu9-v2">
-  <link rel="preload" as="image" href="/media/modeling-reel/cover-blender-front.webp" fetchpriority="high">
-  <script defer src="/modeling-reel.js?v=blender-front"></script>
+  <link rel="preload" as="image" href="/media/website-cover/title6.webp" fetchpriority="high">
+  <script defer src="/modeling-reel.js?v=title6"></script>
   <script defer src="/rivet-turnaround.js?v=rivet-material-slide"></script>
   <script type="module" src="/heru-showcase.js?v=production-stairs"></script>
   <script type="module" src="/duo-showcase.js?v=inpu9-v2"></script>
@@ -36,26 +36,15 @@
   </header>
   <main id="content">
     <section class="cover" aria-labelledby="cover-title">
+      <h1 id="cover-title" class="visually-hidden" lang="en">Yang Yoon Su Portfolio</h1>
       <div class="cover__stage">
         <div class="cover__visual">
+          <div class="cover__artwork">
+            <img src="/media/website-cover/title6.webp" width="1920" height="1080" alt="푸른 배경 앞에서 손을 들어 올린 리벳" fetchpriority="high">
+          </div>
           <div class="cover__reel">
             <video controls playsinline preload="none" aria-label="모델링 릴" width="3840" height="2160" poster="/media/modeling-reel/cover-blender-front.webp" src="/media/modeling-reel/modeling-reel-4k.mp4#t=0.508842"></video>
-            <img class="cover__poster" src="/media/modeling-reel/cover-blender-front.webp" width="3840" height="2160" alt="" fetchpriority="high">
-          </div>
-          <div class="cover__type wrap">
-            <div class="cover__wordmark">
-              <h1 id="cover-title" lang="en">
-                <span class="visually-hidden">Portfolio</span>
-                <span class="cover__letters cover__letters--port" aria-hidden="true">
-                  <span class="cover__glyph--p"></span><span class="cover__glyph--round-o"></span><span class="cover__glyph--r"></span><span class="cover__glyph--t"></span>
-                </span>
-                <span class="cover__letters cover__letters--folio" aria-hidden="true">
-                  <span class="cover__glyph--f"></span><span class="cover__glyph--pixel-o"></span><span class="cover__glyph--l"></span><span class="cover__glyph--i"></span><span class="cover__glyph--pixel-o"></span>
-                </span>
-              </h1>
-              <p class="cover__name" lang="en">Yang Yoon su</p>
-              <canvas class="cover__pixels" aria-hidden="true" hidden></canvas>
-            </div>
+            <img class="cover__reel-poster" src="/media/modeling-reel/cover-blender-front.webp" width="3840" height="2160" alt="">
             <a class="cover__fallback" href="/media/modeling-reel/modeling-reel-4k.mp4">영상 파일 열기</a>
           </div>
         </div>
