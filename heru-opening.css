@@ -139,6 +139,13 @@ figcaption span { font-weight: 400; }
 .heru-pending .masthead--opening:not([data-opening-nav]),
 .masthead--opening[data-opening-nav="hidden"] { visibility: hidden; }
 
+@font-face {
+  font-family: "Pixelify Sans";
+  src: url("/media/website-cover/pixelify-sans-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: optional;
+}
+
 .cover {
   --cover-focus: 50% 50%;
   background: var(--dark);
@@ -152,15 +159,64 @@ figcaption span { font-weight: 400; }
   height: 100dvh;
 }
 .cover__artwork {
+  --model-width: min(104vw, 186dvh);
+  --model-eye-line: 17%;
+  --cover-title-shadow: clamp(3px, .065em, 13px);
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  gap: clamp(10px, 2dvh, 23px);
+  isolation: isolate;
   z-index: 1;
-  background:
-    linear-gradient(90deg, #0d1a2f 29%, #174e86) top / 100% 50% no-repeat,
-    linear-gradient(90deg, #2e3545, #374f64 22%, #333645 63%, #2f3647) bottom / 100% 50% no-repeat;
+  overflow: clip;
+  padding: 0 18px max(env(safe-area-inset-bottom), clamp(27px, 8.2dvh, 98px));
+  background: #111c2e;
+  color: #fff;
+  text-align: center;
 }
-.cover__artwork img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
+.cover__brush {
+  position: absolute;
+  inset: -3%;
+  z-index: -2;
+  background: #111c2e url("/media/website-cover/rivet-brush.webp") center / cover no-repeat;
+}
+.cover__model {
+  position: absolute;
+  top: var(--model-eye-line);
+  left: 50%;
+  z-index: -1;
+  width: var(--model-width);
+  max-width: none;
+  /* The eyes sit about one quarter of the way down the trimmed render. */
+  translate: -52% -24.25%;
+}
+.cover__artwork::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 48%, #0d162c55 78%, #0d162caa 100%);
+}
+.cover__title {
+  font: 700 min(10.15vw, 19dvh, 216px)/.85 "Pixelify Sans", "Arial Black", Arial, sans-serif;
+  text-shadow: var(--cover-title-shadow) var(--cover-title-shadow) #1055d7;
+}
+.cover__title span { display: block; white-space: nowrap; }
+.cover__subtitle {
+  font: 800 clamp(15px, 1.85vw, 36px)/1.25 var(--display-font);
+  text-shadow: 0 2px 7px #0b1429, 0 1px 2px #0b1429;
+}
+
+@media (max-aspect-ratio: 4/5) {
+  .cover__artwork {
+    --model-width: min(152vw, 104dvh);
+    --model-eye-line: 34%;
+    padding-block-end: max(env(safe-area-inset-bottom), clamp(48px, 15dvh, 146px));
+  }
+  .cover__model { translate: -50% -24.25%; }
+  .cover__title { font-size: min(13vw, 11dvh, 140px); }
+  .cover__subtitle { font-size: clamp(14px, 3.75vw, 28px); }
 }
 .cover__reel { background: #41413f; }
 .cover__reel > video, .cover__reel-poster {
@@ -318,6 +374,14 @@ figcaption span { font-weight: 400; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .cover.is-scrubbing .cover__brush {
+    animation: cover-brush-drift 16s ease-in-out infinite alternate paused;
+  }
+  .cover.is-scrubbing[data-artwork-visible] .cover__brush { animation-play-state: running; }
+  @keyframes cover-brush-drift {
+    to { transform: translate3d(-1.6%, .9%, 0) scale(1.035); }
+  }
+
   /* The visual follows the viewport. Scroll distance stays stable as mobile browser chrome moves. */
   .cover.is-scrubbing::after {
     --cover-base-travel: clamp(1900px, 285svh, 2700px);

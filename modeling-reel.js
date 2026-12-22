@@ -220,6 +220,7 @@
     const outroProgress = clampProgress(outroDistance / outroTravel);
 
     cover.style.setProperty("--cover-progress", progress * progress * (3 - 2 * progress));
+    cover.toggleAttribute("data-artwork-visible", progress < 1);
 
     // On a reverse seek into the cover, show the matching Blender still until frame 15 is ready.
     const inOpeningFrame = reelDistance < 100 / reelFramesPer100Pixels;
@@ -267,6 +268,7 @@
     } else {
       delete masthead.dataset.openingNav;
       masthead.inert = false;
+      cover.removeAttribute("data-artwork-visible");
       renderRestoration(0);
       video.setAttribute("poster", videoPoster);
       setVideoCrop(false);
