@@ -23,10 +23,12 @@ const alphaBounds = [
   },
 ];
 const players = [...stage.querySelectorAll(".duo__character")].map((character, index) => {
-  const finalImage = character.querySelector(".duo__last img");
+  const lastImage = character.querySelector(".duo__last img");
+  const finalImage = lastImage ?? character.querySelector(".duo__first img");
   return {
     character,
     finalImage,
+    finalFrame: lastImage ? lastFrame : 0,
     width: Number(finalImage.getAttribute("width")),
     height: Number(finalImage.getAttribute("height")),
     video: character.querySelector("video"),
@@ -184,8 +186,9 @@ function render() {
 
   renderEntrance(players[0].character, entry, { back: [0, .25], front: [.21, .55], title: [.53, .68] });
   renderEntrance(players[1].character, entry, { title: [.16, .33], back: [.34, .61], front: [.60, .92] });
-  for (const { character, left, right } of players) {
-    const bounds = sampleAlphaBounds(displayedFrame, left, right, .01);
+  for (const { character, left, right, finalFrame } of players) {
+    const poseFrame = pose === "last" ? finalFrame : displayedFrame;
+    const bounds = sampleAlphaBounds(poseFrame, left, right, .01);
     character.style.setProperty("--art-min", bounds.left);
     character.style.setProperty("--art-max", bounds.right);
   }
