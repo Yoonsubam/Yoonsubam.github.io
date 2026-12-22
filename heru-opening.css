@@ -199,7 +199,7 @@ figcaption span { font-weight: 400; }
   background: linear-gradient(180deg, transparent 48%, #0d162c55 78%, #0d162caa 100%);
 }
 .cover__title {
-  font: 700 min(10.15vw, 19dvh, 216px)/.85 "Pixelify Sans", "Arial Black", Arial, sans-serif;
+  font: 700 min(10.15vw, 19dvh, 216px)/.85 "Pixelify Sans", Arial, sans-serif;
   text-shadow: var(--cover-title-shadow) var(--cover-title-shadow) #1055d7;
 }
 .cover__title span { display: block; white-space: nowrap; }
